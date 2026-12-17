@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>برنامج حسابات ومخازن وتصنيع</title>
+<style>
+/* =====================================================
+   الألوان: غيّر --accent و --accent-text في الوضعين
+   أزرق تقني:  نهاري #1F5BFF / #FFFFFF  —  ليلي #6FA0FF / #071638
+   أخضر طبيعي: نهاري #1B7F3B / #FFFFFF  —  ليلي #6FE0A0 / #06260F
+   ===================================================== */
+:root{--bg:#F3F5F8;--card:#FFFFFF;--text:#1A2233;--muted:#5E6A80;--accent:#1B7F3B;--accent-text:#FFFFFF;--line:#DDE2EA;--bad:#B3261E;--ok:#14703A}
+:root[data-theme="dark"]{--bg:#0F141C;--card:#19212D;--text:#EAF0F8;--muted:#9AA8BD;--accent:#6FE0A0;--accent-text:#06260F;--line:#2A3547;--bad:#FF8F88;--ok:#6FE0A0}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font-family:"Segoe UI",Tahoma,system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1150px;margin:0 auto;padding:12px 12px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.brand{font-weight:700;font-size:1.2rem}.brand small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
+.nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.nav button,.top button{flex:none;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:7px 15px;font:inherit;font-size:.9rem;cursor:pointer}
+.nav button.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:1.05rem;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.stat span{color:var(--muted);font-size:.85rem}.stat b{display:block;font-size:1.3rem}
+.stat.big b{color:var(--accent)}.warn{border-color:var(--bad);color:var(--bad)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>div{flex:1;min-width:130px}
+label{display:block;font-size:.82rem;color:var(--muted);margin:8px 0 3px}
+input,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font:inherit}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer}
+.btn.main{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:700}
+.mini{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:3px 11px;font:inherit;font-size:.8rem;cursor:pointer;margin-inline-end:4px}.mini.d{color:var(--bad)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}th{color:var(--muted);font-weight:500;background:var(--bg)}
+td.empty{text-align:center;color:var(--muted);padding:16px}
+td input,td select{min-width:70px;padding:6px 8px}
+.tot{display:flex;justify-content:space-between;padding:3px 0}.tot.g{font-size:1.2rem;font-weight:700;color:var(--accent)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);padding:18px;width:min(92vw,400px)}dialog::backdrop{background:rgba(0,0,0,.5)}dialog h3{margin-bottom:6px}dialog .row{margin-top:14px}
+.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 18px;border-radius:999px;z-index:99;font-size:.9rem}
+.muted{color:var(--muted);font-size:.88rem}.pos{color:var(--ok)}.neg{color:var(--bad)}
+#print{display:none}
+@media print{
+ @page{margin:12mm}
+ html,body{background:#fff!important;color:#000!important}
+ .wrap,.toast{display:none!important}
+ #print{display:block!important;color:#000;font-size:12px}
+ #print h1{font-size:18px;margin-bottom:2px}#print table{width:100%;border-collapse:collapse}#print th,#print td{border:1px solid #444;padding:4px 6px;color:#000;background:#fff}
+ #print table{table-layout:auto;max-width:100%}#print td,#print th{white-space:normal!important;overflow-wrap:break-word;word-break:normal;font-size:11px;line-height:1.5;vertical-align:top}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="brand"><span id="co"></span><small>برنامج حسابات ومخازن وتصنيع — يعمل بدون إنترنت</small></div>
+    <button id="outBtn" type="button" class="btn" hidden>🚪 خروج</button> <button id="themeBtn" type="button" aria-label="تبديل الوضع">🌙 / ☀️</button></div>
+  <nav class="nav" id="nav"></nav>
+  <main id="main"></main>
+</div>
+<div id="print"></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="logoF" accept="image/*" hidden>
+<input type="file" id="csvF" accept=".csv,.txt,text/csv,text/plain" hidden>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* =====================================================
+   الإعدادات: عدّل هذا القسم فقط، دون الحاجة للمس باقي الكود
+   ===================================================== */
+const CONFIG = {
+  company: "مصنع العصائر",    // اسم الشركة (يظهر في الفواتير والتقارير، ويمكن تغييره من صفحة «النسخ الاحتياطي»)
+  currency: "ج.م",
+  vat: 14,                      // نسبة الضريبة المضافة الثابتة
+  units: ["كيلو", "جرام", "لتر", "كرتونة", "علبة", "رول", "قطعة", "عدد"],   // وحدات البيع والشراء
+  expenseTypes: ["إيجار", "كهرباء", "نقل", "عمالة", "صيانة", "أخرى"],
+  defaultTheme: "auto"                      // "auto" أو "light" أو "dark"
+};
+
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA5NMLPh7j6WDMWfme_2s2a8WgCsgc5jAA",
+  authDomain: "ark-factory-9575b.firebaseapp.com",
+  projectId: "ark-factory-9575b",
+  storageBucket: "ark-factory-9575b.firebasestorage.app",
+  messagingSenderId: "1025628310606",
+  appId: "1:1025628310606:web:619a08c5f979935365871f"
+};
+
+/* ========== من هنا فصاعداً: الكود (لا تعدّل) ========== */
+(function(){
+  const $ = id => document.getElementById(id), C = CONFIG;
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const r2 = n => Math.round((+n || 0) * 100) / 100;
+  const num = n => r2(n).toLocaleString("en-US", {maximumFractionDigits: 2});
+  const money = n => "\u2066" + (n < 0 ? "-" : "") + num(Math.abs(n)) + " " + (db.set.currency || C.currency) + "\u2069";
+  const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const byId = (a, id) => a.find(x => x.id === id);
+  const EMPTY = () => ({log: [], users: [], items: [], whs: [], transfers: [], prod: [], opens: [], customers: [], suppliers: [], sales: [], purchases: [], payments: [], expenses: [], set: {company: C.company, currency: C.currency, cashOpen: 0, nextSale: 1, nextPur: 1, nextProd: 1, defWh: "", defFin: "", defRaw: "", lastBackup: 0}});
+  let db = EMPTY(), idb = null, tt = null;
+  const toast = m => { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2400); };
+
+  /* ---------- التخزين: Firebase Firestore (مزامنة بين كل الأجهزة) ---------- */
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const auth = firebase.auth(), fs = firebase.firestore();
+  const COLS = ["returns", "stocktakes", "accounts", "entries", "items", "whs", "transfers", "prod", "opens", "customers", "suppliers", "sales", "purchases", "payments", "expenses", "log"];
+  let shadow = {}, saveT = null, queue = [], unsubs = [], renderT = null, seq = 0;
+  const resetShadow = () => { shadow = {set: ""}; COLS.forEach(c => shadow[c] = {}); };
+  resetShadow();
+  const mail = u => u.includes("@") ? u : u.toLowerCase() + "@erp.local";
+  function adopt(d){ const keep = db.users; const e = EMPTY(); db = Object.assign(e, d || {}); db.set = Object.assign(e.set, (d && d.set) || {}); db.users = keep || []; }
+  function save(){ clearTimeout(saveT); saveT = setTimeout(flush, 300); }
+  async function flush(){
+    saveT = null; if (!CU) return; const ops = [];
+    COLS.forEach(c => { const seen = {}; (db[c] = db[c] || []).forEach(r => {
+      if (!r.id) r.id = uid(); if (!r._t) r._t = Date.now() + (seq++); seen[r.id] = 1; const j = JSON.stringify(r);
+      if (shadow[c][r.id] !== j) { shadow[c][r.id] = j; ops.push(b => b.set(fs.collection(c).doc(r.id), JSON.parse(j))); } });
+      Object.keys(shadow[c]).forEach(id => { if (!seen[id]) { delete shadow[c][id]; ops.push(b => b.delete(fs.collection(c).doc(id))); } }); });
+    const sj = JSON.stringify(db.set); if (shadow.set !== sj) { shadow.set = sj; ops.push(b => b.set(fs.doc("meta/settings"), JSON.parse(sj))); }
+    try { for (let i = 0; i < ops.length; i += 400) { const b = fs.batch(); ops.slice(i, i + 400).forEach(f => f(b)); await b.commit(); } }
+    catch(e){ toast("تعذّر الحفظ (" + (e.code || "خطأ") + ") — أعد تحميل الصفحة"); }
+    drain();
+  }
+  function drain(){ queue.splice(0).forEach(f => f()); sched(); }
+  function sched(){ clearTimeout(renderT); renderT = setTimeout(() => { const t = (document.activeElement || {}).tagName; if (CU && !/INPUT|TEXTAREA|SELECT/.test(t || "")) render(); }, 250); }
+  function listen(c, first){
+    return fs.collection(c).onSnapshot(snap => {
+      const f = () => { snap.docChanges().forEach(ch => { const r = ch.doc.data(), id = ch.doc.id; db[c] = (db[c] || []).filter(x => x.id !== id);
+        if (ch.type === "removed") delete shadow[c][id]; else { db[c].push(r); shadow[c][id] = JSON.stringify(r); } });
+        db[c].sort((x, y) => (x._t || 0) - (y._t || 0)); };
+      if (saveT) queue.push(f); else f();
+      if (first) first(); else if (!snap.metadata.hasPendingWrites) sched();
+    }, err => { toast("خطأ قراءة: " + err.code); if (first) first(); });
+  }
+  async function start(u){
+    $("main").innerHTML = '<div class="card">جاري التحميل…</div>';
+    let ref = fs.doc("users/" + u.uid), s = await ref.get();
+    if (!s.exists) { try { const b = fs.batch(); b.set(ref, {name: u.email.split("@")[0], user: u.email.split("@")[0], role: "admin"}); b.set(fs.doc("meta/bootstrap"), {t: Date.now(), by: u.uid}); await b.commit(); s = await ref.get(); } catch(e){} }
+    if (!s.exists) { toast("هذا الحساب بدون صلاحيات — راجع المدير"); await auth.signOut(); return; }
+    CU = Object.assign({id: u.uid}, s.data()); db = EMPTY(); db.users = [CU]; resetShadow();
+    const waits = COLS.map(c => new Promise(res => unsubs.push(listen(c, res))));
+    waits.push(new Promise(res => unsubs.push(fs.doc("meta/settings").onSnapshot(d => { if (d.exists) { db.set = Object.assign(EMPTY().set, d.data()); shadow.set = JSON.stringify(db.set); } res(); if (!d.metadata.hasPendingWrites) sched(); }, () => res()))));
+    if (CU.role === "admin") waits.push(new Promise(res => unsubs.push(fs.collection("users").onSnapshot(q => { db.users = q.docs.map(d => Object.assign({id: d.id}, d.data())); res(); sched(); }, () => res()))));
+    await Promise.all(waits); tab = "home"; render();
+  }
+  auth.onAuthStateChanged(u => { unsubs.splice(0).forEach(f => f()); if (u) start(u); else { CU = null; db = EMPTY(); render(); } });
+  window.addEventListener("beforeunload", e => { if (saveT) { e.preventDefault(); e.returnValue = ""; } });
+
+  /* ---------- الحسابات ---------- */
+  function bal(kind, id){
+    const p = byId(kind === "c" ? db.customers : db.suppliers, id); if (!p) return 0;
+    let b = +p.open || 0; (kind === "c" ? db.sales : db.purchases).forEach(d => { if (d.pid === id) b += d.total - d.paid; });
+    db.payments.forEach(x => { if (x.pid === id) { if (x.type === kind) b -= x.amount; else if (x.type === kind + "r") b += x.amount; } }); (db.returns || []).forEach(r => { if (r.pid === id && r.type === (kind === "c" ? "s" : "p")) b -= r.total; }); return r2(b);
+  }
+  function pIn(p){ return p.type === "c" || p.type === "sr"; }
+  function pLabel(p){ return p.type === "c" ? "تحصيل من " + pname("c", p.pid) : p.type === "s" ? "سداد إلى " + pname("s", p.pid) : p.type === "cr" ? "رد نقدية إلى " + pname("c", p.pid) : "نقدية مرتدة من " + pname("s", p.pid); }
+  function cashBal(){
+    let b = +db.set.cashOpen || 0; db.sales.forEach(s => b += s.paid); db.purchases.forEach(p => b -= p.paid);
+    db.payments.forEach(p => b += pIn(p) ? p.amount : -p.amount); db.expenses.forEach(e => b -= e.amount); return r2(b);
+  }
+  function mv(iid, w){
+    const ok = x => w === undefined || (x || "") === w; let q = 0;
+    db.opens.forEach(o => { if (o.iid === iid && ok(o.wid)) q += o.qty; });
+    db.purchases.forEach(d => { if (ok(d.wid)) d.lines.forEach(l => { if (l.iid === iid) q += l.qty; }); });
+    db.sales.forEach(d => { if (ok(d.wid)) d.lines.forEach(l => { if (l.iid === iid) q -= l.qty; }); });
+    db.transfers.forEach(t => { if (t.iid === iid) { if (ok(t.to)) q += t.qty; if (ok(t.from)) q -= t.qty; } });
+    db.prod.forEach(p => { if (p.pid === iid && ok(p.fwid)) q += p.qty; if (ok(p.wid)) p.lines.forEach(l => { if (l.iid === iid) q -= l.qty; }); });
+    (db.returns || []).forEach(r => { if (ok(r.wid)) r.lines.forEach(l => { if (l.iid === iid) q += r.type === "s" ? l.qty : -l.qty; }); });
+    return r2(q);
+  }
+  const stock = mv;
+  function ic(iid){
+    const it = byId(db.items, iid) || {}; let q = 0, v = 0, last = 0;
+    db.opens.forEach(o => { if (o.iid === iid) { q += o.qty; v += o.qty * o.price; last = o.price; } });
+    if (it.kind === "fin") db.prod.forEach(p => { if (p.pid === iid) { q += p.qty; v += p.cost; last = p.unit; } });
+    else db.purchases.forEach(d => d.lines.forEach(l => { if (l.iid === iid) { q += l.qty; v += l.qty * l.price; last = l.price; } }));
+    return {last: r2(last), avg: q ? r2(v / q) : 0};
+  }
+  const invVal = w => r2(db.items.reduce((a, it) => a + mv(it.id, w) * ic(it.id).avg, 0));
+  const whName = id => id ? (byId(db.whs, id) || {}).name || "—" : "—";
+  const whOpts = (sel, ph) => `<option value="">${ph || "— اختر المخزن —"}</option>` + db.whs.map(w => `<option value="${esc(w.id)}"${w.id === sel ? " selected" : ""}>${esc(w.name)}</option>`).join("");
+  const pname = (kind, id) => id ? ((byId(kind === "c" ? db.customers : db.suppliers, id) || {}).name || "—") : "عميل نقدي";
+  const sub = d => r2(d.lines.reduce((a, l) => a + (+l.qty || 0) * (+l.price || 0), 0)), vatAmt = d => r2(sub(d) * (+d.tax || 0) / 100), whtAmt = d => r2(sub(d) * (+d.wht || 0) / 100), tot = d => r2(sub(d) + vatAmt(d) - whtAmt(d));
+  const paidOf = (d, total) => d.type === "cash" ? total : d.type === "credit" ? 0 : Math.min(Math.max(0, +d.paid || 0), total);
+  function lastPrice(m, iid){ const arr = m === "sales" ? db.sales : db.purchases; for (let i = arr.length - 1; i >= 0; i--) { const l = arr[i].lines.find(x => x.iid === iid); if (l) return l.price; } return ""; }
+  const inR = (d, a, b) => (!a || d >= a) && (!b || d <= b);
+
+  /* ---------- الجداول (للعرض والتصدير والطباعة) ---------- */
+  let R = {from: today().slice(0, 8) + "01", to: today(), wid: ""}, S = {kind: "c", id: "", from: "", to: ""}, tab = "home", BP = "", Q = {m: "pur", tax: "all", pid: ""};
+  const DS = {
+    daily(){ const m = {}, add = (d, k, v) => { if (inR(d, R.from, R.to)) (m[d] = m[d] || {s: 0, p: 0, e: 0, c: 0})[k] += v; };
+      db.sales.forEach(x => add(x.date, "s", x.total)); db.purchases.forEach(x => add(x.date, "p", x.total)); db.expenses.forEach(x => add(x.date, "e", x.amount)); db.payments.forEach(x => { if (x.type === "c") add(x.date, "c", x.amount); });
+      return {title: "الملخص اليومي", h: ["التاريخ", "المبيعات", "المشتريات", "المصاريف", "تحصيلات العملاء"], rows: Object.keys(m).sort().map(k => [k, m[k].s, m[k].p, m[k].e, m[k].c]), sum: true}; },
+    custDebts(){ return {title: "مديونيات العملاء", h: ["العميل", "الهاتف", "الرصيد"], rows: db.customers.map(c => [c.name, c.phone || "", bal("c", c.id)]).filter(r => r[2] !== 0).sort((a, b) => b[2] - a[2]), sum: true, sumFrom: 2}; },
+    suppDebts(){ return {title: "مستحقات الموردين", h: ["المورد", "الهاتف", "الرصيد"], rows: db.suppliers.map(c => [c.name, c.phone || "", bal("s", c.id)]).filter(r => r[2] !== 0).sort((a, b) => b[2] - a[2]), sum: true, sumFrom: 2}; },
+    salesAll(){ return {title: "فواتير المبيعات", h: ["الرقم", "التاريخ", "العميل", "الإجمالي", "المدفوع", "المتبقي"], rows: db.sales.filter(d => inR(d.date, R.from, R.to)).map(d => [String(d.no), d.date, pname("c", d.pid), d.total, d.paid, r2(d.total - d.paid)]), sum: true, sumFrom: 3}; },
+    purAll(){ return {title: "فواتير المشتريات", h: ["الرقم", "التاريخ", "المورد", "الإجمالي", "المدفوع", "المتبقي"], rows: db.purchases.filter(d => inR(d.date, R.from, R.to)).map(d => [String(d.no), d.date, pname("s", d.pid), d.total, d.paid, r2(d.total - d.paid)]), sum: true, sumFrom: 3}; },
+    expAll(){ return {title: "المصاريف", h: ["التاريخ", "النوع", "ملاحظة", "المبلغ"], rows: db.expenses.filter(d => inR(d.date, R.from, R.to)).map(d => [d.date, d.cat, d.note || "", d.amount]).sort((a, b) => a[0] < b[0] ? -1 : 1), sum: true, sumFrom: 3}; },
+    cashLedger(){ const ev = []; db.sales.forEach(s => { if (s.paid) ev.push([s.date, "بيع رقم " + s.no + " — " + pname("c", s.pid) + (s.note ? " — " + s.note : ""), s.paid, 0]); });
+      db.payments.forEach(p => ev.push([p.date, pLabel(p) + (p.note ? " — " + p.note : ""), pIn(p) ? p.amount : 0, pIn(p) ? 0 : p.amount]));
+      db.purchases.forEach(p => { if (p.paid) ev.push([p.date, "شراء رقم " + p.no + " — " + pname("s", p.pid) + (p.note ? " — " + p.note : ""), 0, p.paid]); }); db.expenses.forEach(e => ev.push([e.date, "مصروف: " + e.cat + (e.note ? " — " + e.note : ""), 0, e.amount]));
+      ev.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0); let b = +db.set.cashOpen || 0; const rows = [["—", "رصيد افتتاحي", 0, 0, b]]; ev.forEach(e => { b += e[2] - e[3]; rows.push([e[0], e[1], e[2], e[3], r2(b)]); });
+      return {title: "حركة الخزينة", h: ["التاريخ", "البيان", "وارد", "منصرف", "الرصيد"], rows: rows}; },
+    salesTax(){ return taxDS("sales", "فواتير المبيعات الضريبية فقط", "العميل", "c"); },
+    purTax(){ return taxDS("pur", "فواتير المشتريات الضريبية فقط", "المورد", "s"); },
+    trial(){ const rows = []; let dm = 0, dc = 0;
+      db.customers.forEach(c => { const b = bal("c", c.id); if (b) rows.push([c.name, "عميل", b > 0 ? b : 0, b < 0 ? -b : 0]); });
+      db.suppliers.forEach(c => { const b = bal("s", c.id); if (b) rows.push([c.name, "مورد", b < 0 ? -b : 0, b > 0 ? b : 0]); });
+      rows.forEach(r => { dm += r[2]; dc += r[3]; });
+      return {title: "ميزان مراجعة العملاء والموردين — الفرق " + num(dm - dc), h: ["الحساب", "النوع", "عليه (مدين)", "له (دائن)"], rows: rows, sum: true, sumFrom: 2}; },
+    stockVal(){ const w = R.wid || undefined;
+      return {title: "تقييم المخزون — " + (w ? whName(w) : "كل المخازن"), h: ["الصنف", "النوع", "الوحدة", "الرصيد", "آخر سعر", "متوسط التكلفة", "القيمة بآخر سعر", "القيمة بالمتوسط"],
+        rows: db.items.map(it => { const q = mv(it.id, w), c = ic(it.id); return [it.name, it.kind === "fin" ? "منتج تام" : "خامة", it.unit, num(q), c.last, c.avg, r2(q * c.last), r2(q * c.avg)]; }).filter(r => r[3] !== "0"), sum: true, sumFrom: 6}; },
+    prodAll(){ return {title: "أوامر التصنيع وتكلفتها", h: ["الرقم", "التاريخ", "المنتج", "الكمية", "تكلفة الوحدة", "تكلفة الخامات", "مصاريف إضافية", "إجمالي التكلفة"],
+        rows: db.prod.filter(p => inR(p.date, R.from, R.to)).map(p => [String(p.no), p.date, (byId(db.items, p.pid) || {}).name || "—", num(p.qty), p.unit, r2(p.cost - p.extra), p.extra, p.cost]), sum: true, sumFrom: 5}; },
+    profit(){ const m = {};
+      db.sales.forEach(d => { if (inR(d.date, R.from, R.to)) d.lines.forEach(l => { const x = m[l.iid] = m[l.iid] || {q: 0, r: 0}; x.q += l.qty; x.r += l.qty * l.price; }); });
+      return {title: "ربحية المبيعات (بتكلفة التصنيع)", h: ["المنتج", "الكمية المباعة", "المبيعات", "التكلفة", "الربح"], rows: Object.keys(m).map(i => { const c = r2(m[i].q * ic(i).avg); return [(byId(db.items, i) || {}).name || "—", num(m[i].q), r2(m[i].r), c, r2(m[i].r - c)]; }), sum: true, sumFrom: 2}; },
+    inq(){ const isS = Q.m === "sales", a = isS ? db.sales : db.purchases, sb = d => d.sub !== undefined ? d.sub : d.total;
+      return {title: (isS ? "استعلام فواتير المبيعات" : "استعلام فواتير المشتريات") + (Q.tax === "tax" ? " — الضريبية فقط" : " — كل الفواتير"), h: ["الرقم", "التاريخ", isS ? "العميل" : "المورد", "قبل الضريبة", "الضريبة", "خصم أرباح", "الصافي", "المدفوع", "المتبقي"],
+        rows: a.filter(d => inR(d.date, R.from, R.to) && (!Q.pid || d.pid === Q.pid) && (Q.tax !== "tax" || d.tax > 0)).map(d => [String(d.no), d.date, pname(isS ? "c" : "s", d.pid), sb(d), r2(sb(d) * (d.tax || 0) / 100), r2(sb(d) * (d.wht || 0) / 100), d.total, d.paid, r2(d.total - d.paid)]), sum: true, sumFrom: 3}; },
+    stmt(){ const isC = S.kind === "c", p = byId(isC ? db.customers : db.suppliers, S.id); if (!p) return {title: "", h: [], rows: []};
+      const ev = []; (isC ? db.sales : db.purchases).forEach(d => { if (d.pid !== S.id) return; ev.push([d.date, (isC ? "فاتورة بيع رقم " : "فاتورة مشتريات رقم ") + d.no + ((d.tax > 0 || d.wht > 0) ? " (فاتورة ضريبية)" : " (غير ضريبية)") + (d.note ? " — ملاحظة: " + d.note : "") + " — الأصناف: " + d.lines.map(l => ((byId(db.items, l.iid) || {}).name || "—") + " " + num(l.qty) + "×" + money(l.price)).join("، "), d.total, 0]); if (d.paid) ev.push([d.date, "مدفوع بالفاتورة " + d.no + (d.note ? " — " + d.note : ""), 0, d.paid]); });
+      db.payments.forEach(x => { if (x.type === S.kind && x.pid === S.id) ev.push([x.date, (isC ? "تحصيل" : "سداد") + (x.note ? " — ملاحظة: " + x.note : ""), 0, x.amount]); });
+      db.payments.forEach(x => { if (x.type === S.kind + "r" && x.pid === S.id) ev.push([x.date, (isC ? "رد نقدية للعميل" : "استلام نقدية مرتدة من المورد") + (x.note ? " — ملاحظة: " + x.note : ""), x.amount, 0]); });
+      (db.returns || []).forEach(r => { if (r.type === (isC ? "s" : "p") && r.pid === S.id) ev.push([r.date, (isC ? "مردود مبيعات رقم " : "مردود مشتريات رقم ") + r.no + (r.note ? " — ملاحظة: " + r.note : "") + " — الأصناف: " + r.lines.map(l => rline(l) + " " + num(l.qty) + "×" + money(l.price)).join("، "), 0, r.total]); });
+      ev.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0); let b = +p.open || 0; ev.forEach(e => { if (S.from && e[0] < S.from) b += e[2] - e[3]; });
+      const rows = [[S.from || "—", "رصيد سابق", 0, 0, r2(b)]]; ev.forEach(e => { if (!inR(e[0], S.from, S.to)) return; b += e[2] - e[3]; rows.push([e[0], e[1], e[2], e[3], r2(b)]); });
+      return {title: "كشف حساب " + (isC ? "العميل: " : "المورد: ") + p.name + (p.note ? " — ملاحظة: " + p.note : ""), h: ["التاريخ", "البيان", "مستحق", "مدفوع", "الرصيد"], rows: rows}; }
+  };
+  function taxDS(m, t, who, k){ const a = m === "sales" ? db.sales : db.purchases;
+    return {title: t, h: ["الرقم", "التاريخ", who, "قبل الضريبة", "الضريبة", "خصم أرباح", "الصافي"], rows: a.filter(d => d.tax > 0 && inR(d.date, R.from, R.to)).map(d => [String(d.no), d.date, pname(k, d.pid), d.sub, r2(d.sub * d.tax / 100), r2(d.sub * (d.wht || 0) / 100), d.total]), sum: true, sumFrom: 3}; }
+  const bp = b => b.price > 0 ? b.price : ic(b.iid).avg;
+  function plan(d){ const p = byId(db.items, d.pid), q = +d.qty || 0; if (!p) return null;
+    const lines = (p.bom || []).map(b => ({iid: b.iid, qty: r2(b.qty * q), price: bp(b)}));
+    const raw = r2(lines.reduce((a, l) => a + l.qty * l.price, 0)), ex = r2(+d.extra || 0), cost = r2(raw + ex); return {p, q, lines, raw, ex, cost, unit: q ? r2(cost / q) : 0}; }
+  function pv(){ const d = D.prod, x = d && plan(d); if (!x) return `<p class="muted">اختر المنتج لعرض الخامات والتكلفة.</p>`;
+    if (!x.lines.length) return `<p class="neg">لا توجد وصفة لهذا المنتج. من تبويب «التركيبات» أضف مكونات المنتج.</p>`;
+    return tbl(["الخامة", "المطلوب", "المتاح بالمخزن", "متوسط السعر", "التكلفة"], x.lines.map(l => { const it = byId(db.items, l.iid) || {}, av = stock(l.iid, d.wid || ""); return [esc(it.name || "—"), num(l.qty) + " " + esc(it.unit || ""), `<span class="${av < l.qty ? "neg" : ""}">${num(av)}</span>`, money(l.price), money(l.qty * l.price)]; })) +
+      `<div class="tot"><span>تكلفة الخامات</span><span>${money(x.raw)}</span></div><div class="tot"><span>مصاريف إضافية</span><span>${money(x.ex)}</span></div><div class="tot g"><span>إجمالي التكلفة</span><span>${money(x.cost)}</span></div><div class="tot g"><span>تكلفة الوحدة</span><span>${money(x.unit)}</span></div>`; }
+  const updProd = () => { const e = $("pv"); if (e) e.innerHTML = pv(); };
+  function saveProd(){
+    const d = D.prod, x = d && plan(d); if (!x) return toast("اختر المنتج");
+    if (!(x.q > 0)) return toast("اكتب الكمية"); if (!x.lines.length) return toast("أضف وصفة للمنتج أولاً"); if (!d.wid || !d.fwid) return toast("اختر المخزنين");
+    const low = x.lines.filter(l => l.qty > stock(l.iid, d.wid)); if (low.length && !window.confirm("رصيد غير كافٍ لـ: " + low.map(l => byId(db.items, l.iid).name).join("، ") + ". متابعة؟")) return;
+    const rec = {id: uid(), no: db.set.nextProd++, date: d.date || today(), pid: d.pid, qty: x.q, wid: d.wid, fwid: d.fwid, lines: x.lines, extra: x.ex, cost: x.cost, unit: x.unit};
+    rec.by = CU ? CU.user : ""; db.prod.push(rec); lg("أمر تصنيع #" + rec.no + " — " + num(rec.qty) + " " + x.p.name + " — تكلفة " + num(rec.cost)); db.set.defRaw = d.wid; db.set.defFin = d.fwid; save(); D.prod = null; render(); toast("تم أمر التصنيع #" + rec.no + " — تكلفة الوحدة " + num(rec.unit));
+  }
+  const cell = c => typeof c === "number" ? money(c) : esc(c);
+  const tbl = (h, rows) => `<div class="tw"><table><thead><tr>${h.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.length ? rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${h.length}" class="empty">لا توجد بيانات</td></tr>`}</tbody></table></div>`;
+  const B = (act, id, txt, cls = "", k = "") => `<button type="button" class="mini ${cls}" data-act="${act}" data-id="${esc(id)}" data-k="${k}">${txt}</button>`;
+  function dsHTML(ds){
+    const rows = ds.rows.map(r => r.map(cell));
+    if (ds.sum && ds.rows.length) { const from = ds.sumFrom || 1; rows.push(r2s(ds, from)); }
+    return tbl(ds.h, rows);
+  }
+  function r2s(ds, from){ const t = ds.h.map((h, i) => i === 0 ? "<b>الإجمالي</b>" : i < from ? "" : "<b>" + money(ds.rows.reduce((a, r) => a + (+r[i] || 0), 0)) + "</b>"); return t; }
+  const dsBar = name => `<div class="acts"><button class="btn" data-act="xls" data-k="${name}">📊 تصدير Excel</button><button class="btn" data-act="prt" data-k="${name}">🖨️ طباعة</button></div>`;
+
+  /* ---------- نوافذ الإدخال ---------- */
+  function ask(title, fields, ok = "حفظ"){
+    return new Promise(res => {
+      const d = $("dlg"); d.returnValue = "";
+      d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>` + fields.map(f => `<label>${esc(f.label)}</label>` + (f.options ? `<select name="${f.k}">${f.options.map(o => `<option value="${esc(o[0])}"${String(o[0]) === String(f.value) ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select>` : `<input name="${f.k}" type="${f.type || "text"}" value="${esc(f.value ?? "")}"${f.type === "number" ? ' step="any" inputmode="decimal"' : ""}>`)).join("") + `<div class="row"><button class="btn main" value="ok">${ok}</button><button class="btn" value="x" formnovalidate>إلغاء</button></div></form>`;
+      d.onclose = () => { if (d.returnValue === "ok") { const o = {}; fields.forEach(f => o[f.k] = d.querySelector(`[name="${f.k}"]`).value.trim()); res(o); } else res(null); };
+      d.showModal();
+    });
+  }
+  let unitOpts = () => C.units.map(u => [u, u]);
+
+  /* ---------- الطباعة والتصدير ---------- */
+  function printHTML(h){ $("print").innerHTML = h + sigBlock(h); window.print(); }
+  const head = t => `<div style="display:flex;align-items:center;gap:12px">${db.set.logo ? `<img src="${db.set.logo}" alt="" style="height:70px">` : ""}<div><h1>${esc(db.set.company)}</h1><div>${[db.set.cr && "سجل تجاري: " + db.set.cr, db.set.taxid && "بطاقة ضريبية: " + db.set.taxid, db.set.phone && "هاتف: " + db.set.phone, db.set.addr].filter(Boolean).map(x => esc(x)).join(" — ")}</div></div></div><div>${esc(t)}</div><br>`;
+  function printDS(ds){ const rows = ds.rows.map(r => r.map(cell)); if (ds.sum && ds.rows.length) rows.push(r2s(ds, ds.sumFrom || 1)); printHTML(head(ds.title) + tbl(ds.h, rows)); }
+  function download(name, mime, data){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type: mime})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  function xls(ds){
+    const body = "<table border='1'><tr>" + ds.h.map(h => `<th>${h}</th>`).join("") + "</tr>" + ds.rows.map(r => "<tr>" + r.map(c => `<td>${esc(c)}</td>`).join("") + "</tr>").join("") + "</table>";
+    download(ds.title + ".xls", "application/vnd.ms-excel", "\ufeff<html dir='rtl'><head><meta charset='utf-8'></head><body>" + body + "</body></html>");
+  }
+  function printInvoice(m, d){
+    const isS = m === "sales", pid = d.pid, left = r2(d.total - d.paid), vt = r2(d.sub * (d.tax || 0) / 100), wt = r2(d.sub * (d.wht || 0) / 100);
+    const sr = [["الإجمالي قبل الضريبة", money(d.sub)]]; if (d.tax) sr.push(["ضريبة القيمة المضافة " + d.tax + "%", money(vt)]); if (d.wht) sr.push(["(−) خصم أرباح تجارية وصناعية " + d.wht + "%", money(wt)]);
+    sr.push(["الصافي الإجمالي", money(d.total)], ["المدفوع", money(d.paid)], ["المتبقي", money(left)]); if (pid) sr.push(["الرصيد الحالي", money(bal(isS ? "c" : "s", pid))]);
+    printHTML(head((isS ? "فاتورة بيع رقم " : "فاتورة مشتريات رقم ") + d.no) + `<div>التاريخ: ${esc(d.date)} — ${isS ? "العميل" : "المورد"}: ${esc(pname(isS ? "c" : "s", pid))}</div><br>` +
+      tbl(["الصنف", "الوحدة", "الكمية", "السعر", "المبلغ"], d.lines.map(l => { const it = byId(db.items, l.iid) || {}; return [esc(it.name || "—"), esc(it.unit || ""), num(l.qty), money(l.price), money(l.qty * l.price)]; })) +
+      `<br>${d.note ? '<div style="margin-bottom:8px"><b>ملاحظات:</b> ' + esc(d.note) + "</div>" : ""}<table border="1" cellpadding="6" style="width:60%;border-collapse:collapse;margin-top:6px">${sr.map((r, i) => `<tr${r[0] === "الصافي الإجمالي" ? ' style="background:#eee;font-weight:bold"' : ""}><td>${r[0]}</td><td style="text-align:left"><b>${r[1]}</b></td></tr>`).join("")}</table>`);
+  }
+
+  /* ---------- الصفحات ---------- */
+  const D = {sales: null, pur: null};
+  const newDraft = m => ({pid: "", date: today(), type: "cash", paid: 0, tax: "", wht: "", note: "", wid: (m === "sales" ? db.set.defFin : db.set.defWh) || "", lines: [{iid: "", qty: "", price: ""}]});
+  const nameOpts = (arr, sel, ph) => `<option value="">${ph}</option>` + arr.map(x => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>${esc(x.name)}</option>`).join("");
+
+  function invoiceForm(m){
+    const isS = m === "sales", d = D[m] || (D[m] = newDraft(m)), total = tot(d), paid = paidOf(d, total), arr = isS ? db.sales : db.purchases;
+    const list = arr.slice(-30).reverse().map(x => [x.no, x.date, esc(pname(isS ? "c" : "s", x.pid)), money(x.total), money(x.paid), money(x.total - x.paid), B("pdoc", x.id, "طباعة", "", m) + B("ddoc", x.id, "حذف", "d", m)]);
+    return `<div class="card"><h2>${isS ? "فاتورة بيع جديدة" : "فاتورة مشتريات جديدة"}</h2>
+      <div class="row"><div><label>${isS ? "العميل" : "المورد"}</label><select data-f="pid">${nameOpts(isS ? db.customers : db.suppliers, d.pid, isS ? "عميل نقدي" : "— اختر المورد —")}</select></div>
+      <div><label>التاريخ</label><input type="date" data-f="date" value="${esc(d.date)}"></div>
+      <div><label>نوع الدفع</label><select data-f="type">${[["cash", "كاش"], ["credit", "آجل"], ["part", "جزئي"]].map(o => `<option value="${o[0]}"${d.type === o[0] ? " selected" : ""}>${o[1]}</option>`).join("")}</select></div>
+      <div><label>المخزن</label><select data-f="wid">${whOpts(d.wid)}</select></div><div><label>الضريبة المضافة</label><select data-f="tax"><option value="">بدون ضريبة</option><option value="${C.vat}"${+d.tax === C.vat ? " selected" : ""}>${C.vat}%</option></select></div><div><label>خصم أرباح تجارية وصناعية % (اكتب أي نسبة)</label><input type="number" step="any" inputmode="decimal" data-f="wht" value="${esc(d.wht)}"></div><div><label>ملاحظات على الفاتورة</label><input type="text" data-f="note" value="${esc(d.note)}"></div>${d.type === "part" ? `<div><label>المدفوع</label><input type="number" step="any" inputmode="decimal" data-f="paid" value="${esc(d.paid || "")}"></div>` : ""}</div>
+      ${(() => { const pp = byId(isS ? db.customers : db.suppliers, d.pid); return pp && pp.note ? `<div class="card warn" style="margin:8px 0"><b>📝 ملاحظة على ${esc(pp.name)}:</b> ${esc(pp.note)}</div>` : ""; })()}<div class="tw" style="margin-top:10px"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th>${isS ? "" : "<th>تاريخ الإنتاج</th><th>تاريخ الانتهاء</th>"}<th>المبلغ</th><th></th></tr></thead><tbody>
+      ${d.lines.map((l, i) => `<tr><td><select data-f="iid" data-i="${i}">${`<option value="">— اختر —</option>` + db.items.filter(it => isS ? it.kind === "fin" : it.kind !== "fin").map(it => `<option value="${esc(it.id)}"${it.id === l.iid ? " selected" : ""}>${esc(it.name)} (${esc(it.unit)})</option>`).join("")}</select></td>
+      <td><input type="number" step="any" inputmode="decimal" data-f="qty" data-i="${i}" value="${esc(l.qty)}"></td><td><input type="number" step="any" inputmode="decimal" data-f="price" data-i="${i}" value="${esc(l.price)}"></td>${isS ? "" : `<td><input type="date" data-f="pd" data-i="${i}" value="${esc(l.pd || "")}" style="min-width:130px"></td><td><input type="date" data-f="exp" data-i="${i}" value="${esc(l.exp || "")}" style="min-width:130px"></td>`}
+      <td id="a${i}">${money((+l.qty || 0) * (+l.price || 0))}</td><td>${d.lines.length > 1 ? B("rmline", i, "✕", "d") : ""}</td></tr>`).join("")}</tbody></table></div>
+      <div class="acts"><button class="btn" data-act="addline">+ سطر</button></div>
+      <div style="margin-top:10px"><div class="tot g"><span>الصافي المستحق</span><span id="t_tot">${money(total)}</span></div><div class="tot"><span>الضريبة المضافة</span><span id="t_tax">${money(vatAmt(d))}</span></div><div class="tot"><span>(−) خصم أرباح تجارية وصناعية</span><span id="t_wht">${money(whtAmt(d))}</span></div><div class="tot"><span>المدفوع</span><span id="t_paid">${money(paid)}</span></div><div class="tot"><span>المتبقي (آجل)</span><span id="t_rest">${money(total - paid)}</span></div></div>
+      <div class="acts"><button class="btn main" data-act="save" data-k="${m}">حفظ الفاتورة</button><button class="btn" data-act="savep" data-k="${m}">حفظ وطباعة</button></div></div>
+      <div class="card"><h2>آخر الفواتير</h2>${tbl(["رقم", "التاريخ", isS ? "العميل" : "المورد", "الإجمالي", "المدفوع", "المتبقي", ""], list)}</div>`;
+  }
+  function upd(m){
+    const d = D[m]; if (!d || !d.lines) return; const total = tot(d), paid = paidOf(d, total);
+    d.lines.forEach((l, i) => { const e = $("a" + i); if (e) e.textContent = money((+l.qty || 0) * (+l.price || 0)); });
+    ["t_tot", "t_paid", "t_rest", "t_tax", "t_wht"].forEach((id, i) => { const e = $(id); if (e) e.textContent = money([total, paid, total - paid, vatAmt(d), whtAmt(d)][i]); });
+  }
+  function partyPage(kind){
+    const isC = kind === "c", arr = isC ? db.customers : db.suppliers;
+    const rows = arr.map(p => { const b = bal(kind, p.id); return [esc(p.name), esc(p.phone || ""), `<b class="${b > 0 ? "neg" : ""}">${money(b)}</b>`, B("stmt", p.id, "كشف حساب", "", kind) + B("pay", p.id, isC ? "تحصيل" : "سداد", "", kind) + B("eparty", p.id, "تعديل", "", kind) + B("dparty", p.id, "حذف", "d", kind)]; });
+    return `<div class="card"><h2><span>${isC ? "العملاء" : "الموردون"}</span><button class="btn main" data-act="nparty" data-k="${kind}">+ ${isC ? "عميل جديد" : "مورد جديد"}</button></h2>${tbl(["الاسم", "الهاتف", isC ? "المديونية" : "المستحق له", ""], rows)}</div>`;
+  }
+  const P = {
+    home(){
+      const t = today(), sum = (a, f) => r2(a.filter(x => x.date === t).reduce((s, x) => s + f(x), 0));
+      const cOwe = r2(db.customers.reduce((a, c) => a + Math.max(0, bal("c", c.id)), 0)), sOwe = r2(db.suppliers.reduce((a, c) => a + Math.max(0, bal("s", c.id)), 0));
+      const old = (Date.now() - (db.set.lastBackup || 0)) / 864e5;
+      return (old > 1 ? `<div class="card warn"><b>⚠️ ${db.set.lastBackup ? "آخر نسخة احتياطية منذ " + Math.floor(old) + " يوم" : "لم تأخذ نسخة احتياطية بعد"}.</b> بياناتك على هذا الجهاز فقط. <button class="btn main" data-act="backup" style="margin-inline-start:8px">خذ نسخة الآن</button></div>` : "") +
+      `<div class="stats"><div class="stat big"><span>رصيد الخزينة</span><b>${money(cashBal())}</b></div><div class="stat"><span>مبيعات اليوم</span><b>${money(sum(db.sales, x => x.total))}</b></div><div class="stat"><span>مشتريات اليوم</span><b>${money(sum(db.purchases, x => x.total))}</b></div>
+       <div class="stat"><span>قيمة المخزون (بالمتوسط)</span><b>${money(invVal())}</b></div><div class="stat"><span>قيمة المخزون (بآخر سعر)</span><b>${money(r2(db.items.reduce((a, it) => a + mv(it.id) * ic(it.id).last, 0)))}</b></div><div class="stat"><span>إجمالي المشتريات</span><b>${money(r2(db.purchases.reduce((a, d) => a + d.total, 0)))}</b></div><div class="stat"><span>مردودات المبيعات</span><b>${num(retSum("s").q)} / ${money(retSum("s").v)}</b></div><div class="stat"><span>مردودات المشتريات</span><b>${num(retSum("p").q)} / ${money(retSum("p").v)}</b></div><div class="stat"><span>تكلفة تصنيع هذا الشهر</span><b>${money(r2(db.prod.filter(p => p.date >= t.slice(0, 8) + "01").reduce((a, p) => a + p.cost, 0)))}</b></div><div class="stat"><span>مصاريف اليوم</span><b>${money(sum(db.expenses, x => x.amount))}</b></div><div class="stat"><span>مديونيات العملاء (لنا)</span><b>${money(cOwe)}</b></div><div class="stat"><span>مستحقات الموردين (علينا)</span><b>${money(sOwe)}</b></div></div>
+       <div class="acts"><button class="btn main" data-t="sales">+ فاتورة بيع</button><button class="btn main" data-t="pur">+ فاتورة مشتريات</button><button class="btn main" data-t="prod">+ أمر تصنيع</button><button class="btn" data-t="cash">+ مصروف</button></div>
+       ${db.items.length ? "" : `<div class="card" style="margin-top:12px"><b>ابدأ من هنا:</b> أضف الأصناف والعملاء والموردين، أو جرّب «بيانات تجريبية» من صفحة النسخ الاحتياطي.</div>`}`;
+    },
+    sales: () => invoiceForm("sales"), pur: () => invoiceForm("pur"),
+    cust: () => partyPage("c"), supp: () => partyPage("s"),
+    items(){
+      const rows = db.items.map(it => { const q = stock(it.id), c = ic(it.id); return [esc(it.name), it.kind === "fin" ? "منتج تام" : "خامة", esc(it.unit), `<span class="${q < 0 ? "neg" : ""}">${num(q)}</span>`, money(c.last), money(c.avg),
+        (it.kind === "fin" ? B("bom", it.id, "التركيبة (" + (it.bom || []).length + ")") : "") + B("eitem", it.id, "تعديل") + B("ditem", it.id, "حذف", "d")]; });
+      return `<div class="card"><h2><span>الأصناف (خامات ومنتجات تامة)</span><button class="btn main" data-act="nitem">+ صنف جديد</button></h2>${tbl(["الصنف", "النوع", "الوحدة", "الرصيد (كل المخازن)", "آخر سعر", "متوسط التكلفة", ""], rows)}<p class="muted" style="margin-top:8px">الخامة: آخر سعر ومتوسط من المشتريات والرصيد الافتتاحي. المنتج التام: من أوامر التصنيع.</p></div>`;
+    },
+    bom(){
+      const p = byId(db.items, BP); if (!p) return P.items(); const b = p.bom || [];
+      const rows = b.map((x, i) => { const it = byId(db.items, x.iid) || {}; return [esc(it.name || "—"), esc(it.unit || ""), num(x.qty), money(ic(x.iid).avg), money(x.qty * ic(x.iid).avg), B("rmbom", i, "حذف", "d")]; });
+      const t = r2(b.reduce((a, x) => a + x.qty * ic(x.iid).avg, 0));
+      return `<div class="card"><h2><span>وصفة: ${esc(p.name)} (لكل ${esc(p.unit)})</span><span><button class="btn main" data-act="addbom">+ خامة</button> <button class="btn" data-act="bomback">رجوع</button></span></h2>${tbl(["الخامة", "الوحدة", "الكمية", "متوسط السعر", "التكلفة", ""], rows)}<div class="tot g"><span>تكلفة الوحدة التقديرية</span><span>${money(t)}</span></div></div>`;
+    },
+    whs(){
+      const wr = db.whs.map(w => [esc(w.name), money(invVal(w.id)), B("dwh", w.id, "حذف", "d")]);
+      const tr = db.transfers.slice(-15).reverse().map(t => [esc(t.date), esc((byId(db.items, t.iid) || {}).name || "—"), num(t.qty), esc(whName(t.from)), esc(whName(t.to)), B("dtr", t.id, "حذف", "d")]);
+      return `<div class="card"><h2><span>المخازن</span><span><button class="btn main" data-act="nwh">+ مخزن</button> <button class="btn" data-act="ntr">⇄ تحويل</button> <button class="btn" data-act="nopen">+ رصيد افتتاحي</button></span></h2>${tbl(["المخزن", "قيمته (بمتوسط التكلفة)", ""], wr)}</div>
+      <div class="card"><h2>تقييم المخزون</h2><div class="row"><div><label>المخزن</label><select data-r="wid">${whOpts(R.wid, "كل المخازن")}</select></div></div>${dsHTML(DS.stockVal())}${dsBar("stockVal")}</div>
+      <div class="card"><h2>آخر التحويلات</h2>${tbl(["التاريخ", "الصنف", "الكمية", "من", "إلى", ""], tr)}</div>`;
+    },
+    prod(){
+      const d = D.prod || (D.prod = {pid: "", qty: "", date: today(), wid: db.set.defRaw || "", fwid: db.set.defFin || "", extra: ""});
+      const list = db.prod.slice(-30).reverse().map(p => [p.no, esc(p.date), esc((byId(db.items, p.pid) || {}).name || "—"), num(p.qty), money(p.unit), money(p.cost), B("dprod", p.id, "حذف", "d")]);
+      return `<div class="card"><h2>أمر تصنيع جديد</h2><div class="row"><div><label>المنتج</label><select data-f="pid">${`<option value="">— اختر —</option>` + db.items.filter(i => i.kind === "fin").map(i => `<option value="${esc(i.id)}"${i.id === d.pid ? " selected" : ""}>${esc(i.name)}</option>`).join("")}</select></div>
+      <div><label>الكمية المنتجة</label><input type="number" step="any" inputmode="decimal" data-f="qty" value="${esc(d.qty)}"></div><div><label>التاريخ</label><input type="date" data-f="date" value="${esc(d.date)}"></div>
+      <div><label>تُصرف الخامات من مخزن</label><select data-f="wid">${whOpts(d.wid)}</select></div><div><label>يُضاف المنتج التام إلى مخزن</label><select data-f="fwid">${whOpts(d.fwid)}</select></div>
+      <div><label>مصاريف إضافية (عمالة/كهرباء…)</label><input type="number" step="any" inputmode="decimal" data-f="extra" value="${esc(d.extra)}"></div></div>
+      <div id="pv" class="tw" style="margin-top:10px">${pv()}</div><div class="acts"><button class="btn main" data-act="saveprod">حفظ أمر التصنيع</button></div></div>
+      <div class="card"><h2>آخر أوامر التصنيع</h2>${tbl(["رقم", "التاريخ", "المنتج", "الكمية", "تكلفة الوحدة", "إجمالي التكلفة", ""], list)}${dsBar("prodAll")}</div>`;
+    },
+    inq(){
+      const isS = Q.m === "sales", o = (k, list) => list.map(x => `<option value="${x[0]}"${Q[k] === x[0] ? " selected" : ""}>${x[1]}</option>`).join("");
+      return `<div class="card"><h2>استعلام الفواتير</h2><div class="row"><div><label>النوع</label><select data-q="m">${o("m", [["pur", "فواتير المشتريات (الموردون)"], ["sales", "فواتير المبيعات (العملاء)"]])}</select></div>
+      <div><label>العرض</label><select data-q="tax">${o("tax", [["all", "كل الفواتير"], ["tax", "الفواتير الضريبية فقط"]])}</select></div>
+      <div><label>${isS ? "العميل" : "المورد"}</label><select data-q="pid">${nameOpts(isS ? db.customers : db.suppliers, Q.pid, "الكل")}</select></div>
+      <div><label>من تاريخ</label><input type="date" data-r="from" value="${R.from}"></div><div><label>إلى تاريخ</label><input type="date" data-r="to" value="${R.to}"></div></div>
+      ${dsHTML(DS.inq())}${dsBar("inq")}</div>`;
+    },
+    cash(){
+      const ds = DS.cashLedger(), ex = db.expenses.slice(-30).reverse().map(e => [esc(e.date), esc(e.cat), esc(e.note || ""), money(e.amount), B("dexp", e.id, "حذف", "d")]);
+      return `<div class="stats"><div class="stat big"><span>رصيد الخزينة الحالي</span><b>${money(cashBal())}</b></div></div>
+      <div class="acts" style="margin:0 0 12px"><button class="btn main" data-act="x-cashpay">💰 تحصيل من عميل / سداد لمورد</button><button class="btn main" data-act="nexp">+ مصروف يومي</button><button class="btn" data-act="copen">تعديل الرصيد الافتتاحي</button></div>
+      <div class="card"><h2>آخر المصاريف</h2>${tbl(["التاريخ", "النوع", "ملاحظة", "المبلغ", ""], ex)}</div>
+      <div class="card"><h2>حركة الخزينة</h2>${dsHTML({...ds, rows: ds.rows.slice(-60)})}${dsBar("cashLedger")}<p class="muted">يُعرض آخر 60 حركة، والتصدير يشمل الكل.</p></div>`;
+    },
+    rep(){
+      const sec = (n, t) => `<div class="card"><h2>${t}</h2>${dsHTML(DS[n]())}${dsBar(n)}</div>`;
+      return `<div class="card"><div class="row"><div><label>من تاريخ</label><input type="date" data-r="from" value="${R.from}"></div><div><label>إلى تاريخ</label><input type="date" data-r="to" value="${R.to}"></div><div><label>المخزن (للتقييم)</label><select data-r="wid">${whOpts(R.wid, "كل المخازن")}</select></div></div></div>` +
+        sec("daily", "الملخص اليومي") + sec("custDebts", "مديونيات العملاء (حتى اليوم)") + sec("suppDebts", "مستحقات الموردين (حتى اليوم)") + sec("salesAll", "كل فواتير المبيعات (ضريبية وغيرها)") + sec("purAll", "كل فواتير المشتريات (ضريبية وغيرها)") + sec("expAll", "المصاريف") + sec("trial", "ميزان المراجعة (عملاء وموردون)") + sec("stockVal", "تقييم المخزون") + sec("prodAll", "أوامر التصنيع وتكلفتها") + sec("profit", "ربحية المبيعات") + sec("salesTax", "فواتير المبيعات الضريبية فقط") + sec("purTax", "فواتير المشتريات الضريبية فقط");
+    },
+    stmt(){
+      const ds = DS.stmt();
+      return `<div class="card"><h2><span>${esc(ds.title)}</span><button class="btn" data-act="stmtback">رجوع</button></h2><div class="row"><div><label>من تاريخ</label><input type="date" data-s="from" value="${S.from}"></div><div><label>إلى تاريخ</label><input type="date" data-s="to" value="${S.to}"></div></div>${dsHTML(ds)}${dsBar("stmt")}</div>`;
+    },
+    bak(){
+      return `<div class="card"><h2>النسخ الاحتياطي</h2><p class="muted">بياناتك محفوظة داخل متصفح هذا الجهاز فقط. خذ نسخة احتياطية يومياً واحفظها على فلاشة أو حساب جوجل درايف.</p>
+      <div class="acts"><button class="btn main" data-act="backup">⬇️ تحميل نسخة احتياطية</button><button class="btn" data-act="restore">⬆️ استرجاع من نسخة</button></div></div>
+      <div class="card"><h2>الإعدادات</h2><div class="acts"><button class="btn" data-act="settings">🏢 بيانات الشركة</button><button class="btn" data-act="logo">🖼️ رفع الشعار</button><button class="btn" data-act="rmlogo">حذف الشعار</button></div></div>
+      <div class="card"><h2>بيانات تجريبية</h2><p class="muted">لتجربة البرنامج أو أخذ لقطات شاشة. تحميلها يستبدل بياناتك الحالية.</p><div class="acts"><button class="btn" data-act="demo">تحميل بيانات تجريبية</button><button class="btn" data-act="wipe" style="color:var(--bad)">مسح كل البيانات</button></div></div>`;
+    }
+  };
+  const TABS = [["home", "الرئيسية"], ["sales", "المبيعات"], ["pur", "المشتريات"], ["cust", "العملاء"], ["supp", "الموردون"], ["items", "الأصناف"], ["bom", "التركيبات"], ["prod", "التصنيع"], ["whs", "المخازن"], ["cash", "الخزينة والمصاريف"], ["inq", "استعلام الفواتير"], ["rep", "التقارير"], ["imp", "استيراد Excel"], ["users", "المستخدمون"], ["log", "سجل النشاط"], ["bak", "النسخ الاحتياطي"]];
+  function render(){
+    $("co").innerHTML = (db.set.logo ? `<img src="${db.set.logo}" alt="" style="height:38px;vertical-align:middle;margin-inline-end:8px;border-radius:6px">` : "") + esc(db.set.company); document.title = db.set.company;
+    $("outBtn").hidden = !CU;
+    if (!CU) { $("nav").innerHTML = ""; $("main").innerHTML = loginHTML(); return; }
+    if (!okTab(tab)) tab = (TABS.find(t => okTab(t[0])) || ["home"])[0];
+    $("nav").innerHTML = TABS.filter(t => okTab(t[0])).map(t => `<button type="button" data-t="${t[0]}" class="${t[0] === tab ? "on" : ""}">${t[1]}</button>`).join("");
+    $("main").innerHTML = P[tab]();
+  }
+  const go = t => { if (!okTab(t)) return toast("ليس لديك صلاحية"); tab = t; render(); window.scrollTo(0, 0); };
+
+  /* ---------- الأحداث ---------- */
+  $("nav").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) go(b.dataset.t); });
+  $("main").addEventListener("input", e => {
+    const t = e.target; if (t.tagName === "SELECT") return;
+    if (t.dataset.r) { R[t.dataset.r] = t.value; render(); return; } if (t.dataset.s) { S[t.dataset.s] = t.value; render(); return; }
+    const f = t.dataset.f, d = D[tab]; if (!f || !d) return;
+    if (t.dataset.i !== undefined) d.lines[+t.dataset.i][f] = t.value; else d[f] = t.value; if (tab === "prod") updProd(); else upd(tab);
+  });
+  $("main").addEventListener("change", e => {
+    const t = e.target; if (t.tagName !== "SELECT") return; if (t.dataset.q) { Q[t.dataset.q] = t.value; if (t.dataset.q === "m") Q.pid = ""; render(); return; } if (t.dataset.bp) { BP = t.value; render(); return; } if (t.dataset.im) { IM.t = t.value; render(); return; } if (t.dataset.r) { R[t.dataset.r] = t.value; render(); return; } const f = t.dataset.f, d = D[tab]; if (!f || !d) return;
+    if (t.dataset.i !== undefined) { const l = d.lines[+t.dataset.i]; l.iid = t.value; if (t.value && !l.price) l.price = lastPrice(tab, t.value); } else d[f] = t.value;
+    render();
+  });
+  $("main").addEventListener("click", async e => {
+    const b = e.target.closest("[data-act],[data-t]"); if (!b) return;
+    if (b.dataset.t) return go(b.dataset.t);
+    const a = b.dataset.act, id = b.dataset.id, k = b.dataset.k, m = tab;
+    if (["ddoc", "ditem", "dparty", "dexp", "dwh", "dtr", "dprod", "rmbom"].includes(a) && db.users.length && (!CU || CU.role !== "admin")) return toast("الحذف للمدير فقط");
+    if (a === "addline") { D[m].lines.push({iid: "", qty: "", price: ""}); render(); }
+    else if (a === "rmline") { D[m].lines.splice(+id, 1); render(); }
+    else if (a === "save" || a === "savep") saveDoc(k, a === "savep");
+    else if (a === "pdoc") { const d = byId(k === "sales" ? db.sales : db.purchases, id); if (d) printInvoice(k, d); }
+    else if (a === "ddoc") { if (window.confirm("حذف هذه الفاتورة نهائياً؟")) { const arr = k === "sales" ? db.sales : db.purchases; const di = arr.findIndex(x => x.id === id); lg("حذف فاتورة " + (k === "sales" ? "بيع" : "مشتريات") + " #" + arr[di].no); arr.splice(di, 1); save(); render(); } }
+    else if (a === "nitem" || a === "eitem" || a === "nfin") {
+      const it = a === "eitem" ? byId(db.items, id) : null, v = await ask(it ? "تعديل صنف" : "صنف جديد", [{k: "name", label: "اسم الصنف", value: it ? it.name : ""}, {k: "unit", label: "الوحدة", options: unitOpts(), value: it ? it.unit : C.units[0]}, {k: "kind", label: "النوع", options: [["raw", "خامة / مستلزم (كرتون، سكوتش، إسنس…)"], ["fin", "منتج تام"]], value: it ? it.kind || "raw" : (a === "nfin" ? "fin" : "raw")}]);
+      if (!v) return; if (!v.name) return toast("اكتب اسم الصنف"); if (it) Object.assign(it, v); else { const ni = {id: uid(), name: v.name, unit: v.unit, kind: v.kind, bom: []}; db.items.push(ni); if (ni.kind === "fin") { BP = ni.id; save(); toast("أضف الآن خامات المنتج (الوصفة)"); return go("bom"); } } save(); render();
+    }
+    else if (a === "ditem") { const used = db.sales.concat(db.purchases).some(d => d.lines.some(l => l.iid === id)) || db.prod.some(p => p.pid === id || p.lines.some(l => l.iid === id)) || db.opens.some(o => o.iid === id) || db.transfers.some(t => t.iid === id) || db.items.some(i => (i.bom || []).some(b => b.iid === id)); if (used) return toast("الصنف مستخدم في فواتير، لا يمكن حذفه"); if (window.confirm("حذف الصنف؟")) { db.items = db.items.filter(x => x.id !== id); save(); render(); } }
+    else if (a === "nparty" || a === "eparty") {
+      const arr = k === "c" ? db.customers : db.suppliers, p = a === "eparty" ? byId(arr, id) : null;
+      const v = await ask(p ? "تعديل" : (k === "c" ? "عميل جديد" : "مورد جديد"), [{k: "name", label: "الاسم", value: p ? p.name : ""}, {k: "phone", label: "الهاتف", value: p ? p.phone : ""}, {k: "note", label: "ملاحظات (تظهر عند اختيار الحساب)", value: p ? p.note : ""}, {k: "open", label: k === "c" ? "رصيد سابق (مديونية العميل لنا)" : "رصيد سابق (مستحق للمورد علينا)", type: "number", value: p ? p.open : 0}]);
+      if (!v) return; if (!v.name) return toast("اكتب الاسم"); v.open = r2(v.open); if (p) Object.assign(p, v); else arr.push({id: uid(), name: v.name, phone: v.phone, open: v.open, note: v.note}); save(); render();
+    }
+    else if (a === "dparty") {
+      const used = (k === "c" ? db.sales : db.purchases).some(d => d.pid === id) || db.payments.some(p => p.type === k && p.pid === id); if (used) return toast("له حركات مسجلة، لا يمكن حذفه");
+      if (window.confirm("حذف؟")) { if (k === "c") db.customers = db.customers.filter(x => x.id !== id); else db.suppliers = db.suppliers.filter(x => x.id !== id); save(); render(); }
+    }
+    else if (a === "pay") {
+      const v = await ask((k === "c" ? "تحصيل من " : "سداد إلى ") + pname(k, id), [{k: "dir", label: "نوع الحركة", options: k === "c" ? [["n", "تحصيل من العميل (نقدية واردة)"], ["r", "رد نقدية للعميل (نقدية صادرة)"]] : [["n", "سداد للمورد (نقدية صادرة)"], ["r", "استلام نقدية مرتدة من المورد (نقدية واردة)"]]}, {k: "amount", label: "المبلغ", type: "number"}, {k: "date", label: "التاريخ", type: "date", value: today()}, {k: "note", label: "ملاحظة (اختياري)"}]);
+      if (!v) return; const amt = r2(v.amount); if (!(amt > 0)) return toast("اكتب مبلغاً صحيحاً"); db.payments.push({id: uid(), date: v.date || today(), type: k + (v.dir === "r" ? "r" : ""), pid: id, amount: amt, note: v.note}); save(); render(); toast("تم التسجيل ✓");
+    }
+    else if (a === "stmt") { S = {kind: k, id, from: "", to: ""}; go("stmt"); }
+    else if (a === "stmtback") go(S.kind === "c" ? "cust" : "supp");
+    else if (a === "nexp") {
+      const v = await ask("مصروف يومي", [{k: "cat", label: "النوع", options: C.expenseTypes.map(x => [x, x])}, {k: "amount", label: "المبلغ", type: "number"}, {k: "date", label: "التاريخ", type: "date", value: today()}, {k: "note", label: "ملاحظة (اختياري)"}]);
+      if (!v) return; const amt = r2(v.amount); if (!(amt > 0)) return toast("اكتب مبلغاً صحيحاً"); db.expenses.push({id: uid(), date: v.date || today(), cat: v.cat, amount: amt, note: v.note}); save(); render(); toast("تم التسجيل ✓");
+    }
+    else if (a === "dexp") { if (window.confirm("حذف المصروف؟")) { db.expenses = db.expenses.filter(x => x.id !== id); save(); render(); } }
+    else if (a === "copen") { const v = await ask("الرصيد الافتتاحي للخزينة", [{k: "v", label: "المبلغ", type: "number", value: db.set.cashOpen}]); if (v) { db.set.cashOpen = r2(v.v); save(); render(); } }
+    else if (a === "nwh") { const v = await ask("مخزن جديد", [{k: "name", label: "اسم المخزن"}]); if (!v) return; if (!v.name) return toast("اكتب الاسم"); db.whs.push({id: uid(), name: v.name}); save(); render(); }
+    else if (a === "dwh") { const used = ["opens", "purchases", "sales", "transfers", "prod"].some(n => db[n].some(x => [x.wid, x.from, x.to, x.fwid].includes(id))); if (used) return toast("المخزن عليه حركات، لا يمكن حذفه"); if (window.confirm("حذف المخزن؟")) { db.whs = db.whs.filter(x => x.id !== id); save(); render(); } }
+    else if (a === "ntr" || a === "nopen") {
+      const op = a === "nopen", wo = db.whs.map(w => [w.id, w.name]);
+      const v = await ask(op ? "رصيد افتتاحي لصنف" : "تحويل بين المخازن", [{k: "iid", label: "الصنف", options: db.items.map(i => [i.id, i.name + " (" + i.unit + ")"])}].concat(op ? [{k: "to", label: "المخزن", options: wo}, {k: "qty", label: "الكمية", type: "number"}, {k: "price", label: "سعر الوحدة", type: "number"}] : [{k: "from", label: "من مخزن", options: wo}, {k: "to", label: "إلى مخزن", options: wo}, {k: "qty", label: "الكمية", type: "number"}]).concat([{k: "date", label: "التاريخ", type: "date", value: today()}]));
+      if (!v) return; const q = r2(v.qty); if (!v.iid || !(q > 0) || !v.to) return toast("أكمل البيانات (أضف مخزناً وصنفاً أولاً)");
+      if (op) { db.opens.push({id: uid(), date: v.date || today(), iid: v.iid, wid: v.to, qty: q, price: r2(v.price)}); lg("رصيد افتتاحي " + num(q) + " في " + whName(v.to)); }
+      else { if (v.from === v.to) return toast("اختر مخزنين مختلفين"); if (q > stock(v.iid, v.from) && !window.confirm("الكمية أكبر من رصيد المخزن المحوَّل منه. متابعة؟")) return; db.transfers.push({id: uid(), date: v.date || today(), iid: v.iid, from: v.from, to: v.to, qty: q}); lg("تحويل " + num(q) + " من " + whName(v.from) + " إلى " + whName(v.to)); }
+      save(); render(); toast("تم التسجيل ✓");
+    }
+    else if (a === "dtr") { if (window.confirm("حذف التحويل؟")) { db.transfers = db.transfers.filter(x => x.id !== id); save(); render(); } }
+    else if (a === "bom") { BP = id; go("bom"); } else if (a === "bomback") go("items");
+    else if (a === "addbom" || a === "ebom") { const p = byId(db.items, BP), x = a === "ebom" ? p.bom[+id] : null;
+      const v = await ask(x ? "تعديل مكوّن" : "إضافة مكوّن (لكل وحدة منتج)", [{k: "iid", label: "المكوّن", options: db.items.filter(i => i.kind !== "fin").map(i => [i.id, i.name + " (" + i.unit + ")"]), value: x ? x.iid : ""}, {k: "qty", label: "الكمية", type: "number", value: x ? x.qty : ""}, {k: "price", label: "سعر الوحدة (اتركه فارغاً لاستخدام متوسط الشراء)", type: "number", value: x && x.price ? x.price : ""}]);
+      if (!v) return; const q = +v.qty; if (!v.iid || !(q > 0)) return toast("أكمل البيانات"); const nx = {iid: v.iid, qty: q, price: +v.price > 0 ? +v.price : 0}; p.bom = p.bom || []; if (x) p.bom[+id] = nx; else p.bom.push(nx); save(); render(); }
+    else if (a === "rmbom") { byId(db.items, BP).bom.splice(+id, 1); save(); render(); }
+    else if (a === "saveprod") saveProd();
+    else if (a === "dprod") { if (window.confirm("حذف أمر التصنيع؟ سيرجع رصيد الخامات والمنتج.")) { const dp = byId(db.prod, id); lg("حذف أمر تصنيع #" + dp.no); db.prod = db.prod.filter(x => x.id !== id); save(); render(); } }
+    else if (a === "imfile") $("csvF").click();
+    else if (a === "imgo") imGo();
+    else if (a === "login") { const u = $("lu").value.trim(), p = $("lp").value; if (!u || !p) return toast("اكتب الاسم وكلمة المرور"); try { await auth.signInWithEmailAndPassword(mail(u), p); } catch(e){ toast("بيانات الدخول غير صحيحة"); } }
+    else if (a === "nuser") { const v = await ask("مستخدم جديد", [{k: "name", label: "الاسم"}, {k: "user", label: "اسم المستخدم (إنجليزي، بدون مسافات)"}, {k: "pass", label: "كلمة المرور (6 أحرف أو أرقام على الأقل)", type: "password"}, {k: "role", label: "الصلاحية", options: Object.keys(ROLES).map(r => [r, ROLES[r][0]])}]);
+      if (!v) return; const un = (v.user || "").trim().toLowerCase(); if (!/^[a-z0-9._-]+$/.test(un)) return toast("اسم المستخدم: حروف إنجليزية وأرقام فقط"); if ((v.pass || "").length < 6) return toast("كلمة المرور 6 أحرف على الأقل");
+      try { const sec = firebase.apps.find(x => x.name === "sec") || firebase.initializeApp(FIREBASE_CONFIG, "sec"); const cr = await sec.auth().createUserWithEmailAndPassword(mail(un), v.pass); await sec.auth().signOut();
+        await fs.doc("users/" + cr.user.uid).set({name: v.name || un, user: un, role: v.role}); lg("إضافة مستخدم " + un); save(); toast("تمت الإضافة ✓"); }
+      catch(e){ toast(e.code === "auth/email-already-in-use" ? "الاسم مستخدم سابقاً — اختر اسماً آخر" : "تعذّرت الإضافة: " + (e.code || "")); } }
+    else if (a === "pwuser") { window.alert("لتغيير كلمة مرور موظف: احذفه من هنا ثم أضفه باسم مستخدم جديد (مثلاً ahmed2) وكلمة مرور جديدة. حسابه القديم يفقد كل الصلاحيات تلقائياً."); }
+    else if (a === "duser") { const u = byId(db.users, id); if (CU && u.id === CU.id) return toast("لا يمكنك حذف حسابك"); if (u.role === "admin" && db.users.filter(x => x.role === "admin").length < 2) return toast("يجب بقاء مدير واحد على الأقل"); if (window.confirm("حذف المستخدم؟")) { lg("حذف مستخدم " + u.user); try { await fs.doc("users/" + id).delete(); db.users = db.users.filter(x => x.id !== id); save(); render(); } catch(e){ toast("تعذّر الحذف"); } } }
+    else if (a === "xls") xls(DS[k]()); else if (a === "prt") printDS(DS[k]());
+    else if (a === "backup") { download("backup-" + today() + ".json", "application/json", JSON.stringify(db)); db.set.lastBackup = Date.now(); save(); render(); toast("تم تحميل النسخة ✓"); }
+    else if (a === "restore") $("file").click();
+    else if (a === "settings") { const v = await ask("بيانات الشركة", [{k: "company", label: "اسم الشركة", value: db.set.company}, {k: "cr", label: "السجل التجاري", value: db.set.cr}, {k: "taxid", label: "رقم البطاقة الضريبية", value: db.set.taxid}, {k: "phone", label: "الهاتف", value: db.set.phone}, {k: "addr", label: "العنوان", value: db.set.addr}, {k: "currency", label: "العملة", value: db.set.currency}]); if (v) { db.set.company = v.company || db.set.company; db.set.currency = v.currency || db.set.currency; ["cr", "taxid", "phone", "addr"].forEach(k => db.set[k] = v[k] || ""); save(); render(); } }
+    else if (a === "logo") $("logoF").click();
+    else if (a === "rmlogo") { delete db.set.logo; save(); render(); }
+    else if (a === "demo") { if (window.confirm("سيتم استبدال بياناتك الحالية بالبيانات التجريبية. متابعة؟")) { demo(); save(); go("home"); toast("تم تحميل البيانات التجريبية"); } }
+    else if (a === "wipe") { if (window.confirm("مسح كل البيانات نهائياً؟") && window.confirm("متأكد؟ لا يمكن التراجع (إلا بنسخة احتياطية).")) { adopt(null); D.sales = D.pur = null; save(); go("home"); } }
+  });
+  $("file").addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+    r.onload = () => { try { const d = JSON.parse(r.result); if (!Array.isArray(d.items) || !Array.isArray(d.sales)) throw 0; if (window.confirm("سيتم استبدال بياناتك الحالية بالنسخة. متابعة؟")) { adopt(d); save(); go("home"); toast("تم الاسترجاع ✓"); } } catch(x){ toast("الملف غير صالح"); } $("file").value = ""; };
+    r.readAsText(f);
+  });
+
+  function saveDoc(m, pr){
+    const isS = m === "sales", d = D[m], total = tot(d), paid = paidOf(d, total), pid = d.pid;
+    const lines = d.lines.filter(l => l.iid || +l.qty || +l.price).map(l => Object.assign({iid: l.iid, qty: +l.qty, price: +l.price}, l.exp ? {pd: l.pd || "", exp: l.exp} : {}));
+    if (!lines.length || lines.some(l => !l.iid || !(l.qty > 0) || !(l.price >= 0))) return toast("أكمل الأصناف والكميات والأسعار");
+    if (db.whs.length && !d.wid) return toast("اختر المخزن"); if (!isS && !pid) return toast("اختر المورد"); if (isS && !pid && paid < total) return toast("البيع الآجل يحتاج عميلاً مسجلاً");
+    if (isS) { const need = {}; lines.forEach(l => need[l.iid] = (need[l.iid] || 0) + l.qty); const low = Object.keys(need).filter(i => need[i] > stock(i, d.wid || "")); if (low.length && !window.confirm("الكمية أكبر من رصيد المخزن لـ: " + low.map(i => byId(db.items, i).name).join("، ") + ". متابعة؟")) return; }
+    const rec = {id: uid(), no: isS ? db.set.nextSale++ : db.set.nextPur++, date: d.date || today(), pid, lines, total, paid, sub: r2(lines.reduce((a, l) => a + l.qty * l.price, 0)), by: CU ? CU.user : "", tax: +d.tax || 0, wht: +d.wht || 0, note: d.note || "", wid: d.wid || ""}; db.set[isS ? "defFin" : "defWh"] = d.wid || "";
+    if (!isS) lines.forEach(l => { if (l.exp) { const it = byId(db.items, l.iid); (it.batches = it.batches || []).push({q: l.qty, pd: l.pd || "", exp: l.exp, ref: "فاتورة شراء #" + rec.no, pur: rec.id}); } }); (isS ? db.sales : db.purchases).push(rec); lg((isS ? "فاتورة بيع #" : "فاتورة مشتريات #") + rec.no + " — الصافي " + num(rec.total)); save(); D[m] = null; render(); toast("تم حفظ الفاتورة #" + rec.no + " ✓"); if (pr) printInvoice(m, rec);
+  }
+  /* ---------- التركيبات / الاستيراد / المستخدمون ---------- */
+  P.bom = function(){
+    const fin = db.items.filter(i => i.kind === "fin"); if (!fin.some(i => i.id === BP)) BP = fin.length ? fin[0].id : "";
+    const p = byId(db.items, BP), top = `<div class="card"><h2><span>التركيبات (مكونات كل منتج)</span><button class="btn main" data-act="nfin">+ منتج تام جديد</button></h2>` + (p ? `<div class="row"><div><label>المنتج</label><select data-bp="1">${fin.map(i => `<option value="${esc(i.id)}"${i.id === BP ? " selected" : ""}>${esc(i.name)}</option>`).join("")}</select></div></div>` : `<p class="muted">لا توجد منتجات تامة بعد. اضغط «+ منتج تام جديد» ثم أضف مكوناته.</p>`) + `</div>`;
+    if (!p) return top; const b = p.bom || [];
+    const rows = b.map((x, i) => { const it = byId(db.items, x.iid) || {}; return [esc(it.name || "—"), esc(it.unit || ""), num(x.qty), money(bp(x)) + (x.price > 0 ? " (يدوي)" : " (متوسط الشراء)"), money(x.qty * bp(x)), B("ebom", i, "تعديل") + B("rmbom", i, "حذف", "d")]; });
+    const t = r2(b.reduce((a, x) => a + x.qty * bp(x), 0));
+    return top + `<div class="card"><h2><span>مكونات: ${esc(p.name)} (لكل ${esc(p.unit)})</span><button class="btn main" data-act="addbom">+ مكوّن</button></h2>${tbl(["المكوّن", "الوحدة", "الكمية", "السعر", "التكلفة", ""], rows)}<div class="tot g"><span>تكلفة الوحدة التقديرية</span><span>${money(t)}</span></div><p class="muted">السعر اليدوي ثابت تحدده أنت. إن تركته فارغاً يُحسب من متوسط الشراء.</p></div>`;
+  };
+  let IM = {t: "items"}, CU = null;
+  const IMC = {items: "الاسم | الوحدة | النوع (خامة أو منتج) | المخزن | الكمية | سعر الوحدة | حد الطلب | تاريخ الإنتاج | تاريخ الانتهاء", supp: "الاسم | الهاتف | رصيد سابق | ملاحظات", cust: "الاسم | الهاتف | رصيد سابق | ملاحظات"};
+  P.imp = () => `<div class="card"><h2>استيراد من Excel</h2><p class="muted">انسخ الخلايا من Excel (بدون العناوين أو معها) والصقها هنا، أو اختر ملف CSV. الأسماء الموجودة تُتجاهل. لا تستورد الرصيد الافتتاحي مرتين.</p>
+    <div class="row"><div><label>ماذا تستورد؟</label><select data-im="t">${[["items", "أصناف (وأرصدتها الافتتاحية)"], ["supp", "موردون"], ["cust", "عملاء"]].map(o => `<option value="${o[0]}"${IM.t === o[0] ? " selected" : ""}>${o[1]}</option>`).join("")}</select></div></div>
+    <p>الأعمدة بالترتيب: <b>${IMC[IM.t]}</b></p><textarea id="imtx" rows="8" style="width:100%" placeholder="الصق هنا"></textarea>
+    <label><input type="checkbox" id="imh" checked> السطر الأول عناوين (يُتجاهل)</label><div class="acts"><button class="btn" data-act="imfile">📂 ملف CSV</button><button class="btn main" data-act="imgo">استيراد</button></div></div>`;
+  function imGo(){
+    const tx = $("imtx").value.trim(); if (!tx) return toast("الصق البيانات أولاً");
+    const nn = x => +String(x || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/,/g, "") || 0;
+    const rows = tx.split(/\r?\n/).filter(l => l.trim()).map(l => l.split(l.includes("\t") ? "\t" : l.includes(";") ? ";" : ",").map(c => c.trim().replace(/^"|"$/g, "")));
+    if ($("imh").checked) rows.shift(); let n = 0, o = 0;
+    const dt = s => { s = String(s || "").trim().replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)); const z = x => ("0" + x).slice(-2); let m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/); if (m) return m[1] + "-" + z(m[2]) + "-" + z(m[3]); m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/); return m ? m[3] + "-" + z(m[2]) + "-" + z(m[1]) : ""; };
+    if (IM.t === "items") rows.forEach(r => { if (!r[0]) return; let it = db.items.find(x => x.name === r[0]);
+      if (!it) { it = {id: uid(), name: r[0], unit: r[1] || C.units[0], kind: /منتج|تام|fin/.test(r[2] || "") ? "fin" : "raw", bom: []}; db.items.push(it); n++; }
+      if (r[3] && nn(r[4]) > 0) { let w = db.whs.find(x => x.name === r[3]); if (!w) { w = {id: uid(), name: r[3]}; db.whs.push(w); } db.opens.push({id: uid(), date: today(), iid: it.id, wid: w.id, qty: nn(r[4]), price: nn(r[5])}); o++; }
+      if (nn(r[6]) > 0) it.minq = nn(r[6]);
+      { const pdt = dt(r[7]), ext = dt(r[8]), q = nn(r[4]); if (ext) { it.batches = it.batches || []; if (!it.batches.some(b => b.exp === ext && b.q === q && (b.pd || "") === pdt)) it.batches.push({q, pd: pdt, exp: ext, ref: "استيراد Excel"}); } } });
+    else { const arr = IM.t === "supp" ? db.suppliers : db.customers; rows.forEach(r => { if (!r[0] || arr.some(x => x.name === r[0])) return; arr.push({id: uid(), name: r[0], phone: r[1] || "", open: r2(nn(r[2])), note: r[3] || ""}); n++; }); }
+    save(); render(); toast("تم استيراد " + n + " سجل" + (o ? " و" + o + " رصيد افتتاحي" : ""));
+  }
+  const lg = t => { db.log = db.log || []; db.log.push({id: uid(), t: Date.now(), u: CU ? CU.user : "—", a: t}); };
+  P.log = () => `<div class="card"><h2>سجل النشاط (آخر 200 عملية)</h2>${tbl(["الوقت", "المستخدم", "العملية"], (db.log || []).slice(-200).reverse().map(x => [esc(new Date(x.t).toLocaleString("ar-EG")), esc(x.u), esc(x.a)]))}</div>`;
+  const ROLES = {admin: ["مدير (كل الصلاحيات)", null], wh: ["المخازن والأصناف", ["items", "bom", "whs", "imp"]], prod: ["التصنيع", ["prod", "bom"]], sales: ["المبيعات", ["sales", "cust", "inq"]], pur: ["المشتريات", ["pur", "supp", "inq"]], rep: ["التقارير فقط", ["home", "inq", "rep"]], acc: ["الحسابات والخزينة", ["home", "cash", "cust", "supp", "inq", "rep"]]};
+  const okTab = t => !db.users.length || !!(CU && ROLES[CU.role] && (ROLES[CU.role][1] === null || ROLES[CU.role][1].includes(t)));
+  function hp(p, salt){ const t = salt + "|" + p; let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 + c) >>> 0; } return a.toString(36) + b.toString(36) + t.length; }
+  const loginHTML = () => `<div class="card" style="max-width:360px;margin:30px auto"><h2>تسجيل الدخول</h2><label>اسم المستخدم</label><input id="lu" autocomplete="username"><label>كلمة المرور</label><input id="lp" type="password" autocomplete="current-password"><div class="acts"><button class="btn main" data-act="login">دخول</button></div></div>`;
+  P.users = () => `<div class="card"><h2><span>المستخدمون والصلاحيات</span><button class="btn main" data-act="nuser">+ مستخدم</button></h2>${tbl(["الاسم", "المستخدم", "الصلاحية", ""], db.users.map(u => [esc(u.name), esc(u.user), esc((ROLES[u.role] || ["—"])[0]), B("pwuser", u.id, "تغيير كلمة المرور") + B("duser", u.id, "حذف", "d")]))}
+    <p class="muted" style="margin-top:8px">ما دمت لم تُضف مستخدماً يفتح البرنامج مباشرة. أول مستخدم يجب أن يكون «مدير». هذا قفل لشاشة البرنامج على هذا الجهاز وليس تشفيراً للبيانات، وكل متصفح له بياناته المستقلة. خذ نسخة احتياطية دائماً، فنسيان كلمة مرور المدير الوحيد يعني فقدان الدخول.</p></div>`;
+  $("outBtn").addEventListener("click", () => { auth.signOut(); });
+  $("main").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "lp") { const b = $("main").querySelector('[data-act="login"]'); if (b) b.click(); } });
+  $("csvF").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { $("imtx").value = r.result; }; r.readAsText(f, "utf-8"); e.target.value = ""; });
+  const stmt0 = P.stmt; P.stmt = () => { const pp = byId(S.kind === "c" ? db.customers : db.suppliers, S.id); return (pp && pp.note ? `<div class="card warn"><b>📝 ملاحظة:</b> ${esc(pp.note)}</div>` : "") + stmt0(); };
+  $("logoF").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 300 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); db.set.logo = c.toDataURL("image/png"); save(); render(); toast("تم حفظ الشعار ✓"); }; im.src = r.result; }; r.readAsDataURL(f); e.target.value = ""; });
+  function demo(){
+    const n = EMPTY(); n.set.company = db.set.company; n.set.currency = db.set.currency; n.set.cashOpen = 100000; n.set.lastBackup = Date.now();
+    n.whs = [["w1", "مخزن الخامات الرئيسي"], ["w2", "مخزن قسم العصير"], ["w3", "مخزن المنتج التام"]].map(x => ({id: x[0], name: x[1]}));
+    n.items = [["r1", "مركز تفاح", "كيلو", "raw"], ["r2", "علبة فارغة", "عدد", "raw"], ["r3", "كرتونة", "عدد", "raw"], ["r4", "سكوتش", "رول", "raw"], ["r5", "إسنس تفاح", "لتر", "raw"], ["f1", "عصير تفاح (كرتونة 24)", "كرتونة", "fin"]]
+      .map(x => ({id: x[0], name: x[1], unit: x[2], kind: x[3], bom: x[0] === "f1" ? [{iid: "r1", qty: 3}, {iid: "r2", qty: 24}, {iid: "r3", qty: 1}, {iid: "r4", qty: .02}, {iid: "r5", qty: .05}] : []}));
+    n.customers = [["c0", "محلات الأمل", "01000000001", 4500], ["c1", "سوبر ماركت النور", "01000000002", 0]].map(x => ({id: x[0], name: x[1], phone: x[2], open: x[3]}));
+    n.suppliers = [["s0", "مورد خامات", "01100000001", 8000], ["s1", "مورد تعبئة", "01100000002", 0]].map(x => ({id: x[0], name: x[1], phone: x[2], open: x[3]}));
+    const day = k => new Date(Date.now() - k * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    const doc = (arr, no, k, pid, wid, lines, tax, pt) => { const sb = r2(lines.reduce((a, l) => a + l.qty * l.price, 0)), total = r2(sb * (1 + tax / 100)); arr.push({id: "d" + arr.length + k, no: no, date: day(k), pid: pid, wid: wid, lines: lines, sub: sb, tax: tax, total: total, paid: pt === 1 ? total : r2(total * pt)}); };
+    n.opens = [{id: "o1", date: day(9), iid: "r3", wid: "w1", qty: 300, price: 8.5}];
+    doc(n.purchases, n.set.nextPur++, 6, "s0", "w1", [{iid: "r1", qty: 1000, price: 48}, {iid: "r5", qty: 30, price: 300}], 14, .5);
+    doc(n.purchases, n.set.nextPur++, 3, "s0", "w1", [{iid: "r1", qty: 1000, price: 52}], 0, 1);
+    doc(n.purchases, n.set.nextPur++, 5, "s1", "w1", [{iid: "r2", qty: 20000, price: 1.2}, {iid: "r3", qty: 1000, price: 9}, {iid: "r4", qty: 20, price: 55}], 14, 0);
+    n.transfers = [["r1", 600], ["r2", 12000], ["r3", 600], ["r4", 12], ["r5", 20]].map((x, i) => ({id: "t" + i, date: day(2), iid: x[0], from: "w1", to: "w2", qty: x[1]}));
+    n.users = db.users; db = n; D.sales = D.pur = D.prod = null;
+    const x = plan({pid: "f1", qty: 200, extra: 3000});
+    n.prod.push({id: "q1", no: n.set.nextProd++, date: day(1), pid: "f1", qty: 200, wid: "w2", fwid: "w3", lines: x.lines, extra: x.ex, cost: x.cost, unit: x.unit});
+    doc(n.sales, n.set.nextSale++, 0, "c0", "w3", [{iid: "f1", qty: 80, price: r2(x.unit * 1.25)}], 14, .5);
+    n.expenses.push({id: "e1", date: day(1), cat: "عمالة", amount: 1200, note: ""});
+  }
+
+  const root = document.documentElement; let saved = null; try { saved = localStorage.getItem("theme"); } catch(e){}
+  let theme = saved || (C.defaultTheme === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : C.defaultTheme); root.setAttribute("data-theme", theme);
+  $("themeBtn").addEventListener("click", () => { theme = theme === "dark" ? "light" : "dark"; root.setAttribute("data-theme", theme); try { localStorage.setItem("theme", theme); } catch(e){} });
+  /* ===== وحدة الجرد + التنبيهات + القيود والميزانية ===== */
+  const ACC = {1100: "الخزينة", 1110: "البنك", 1200: "العملاء", 1300: "مخزون خامات", 1310: "مخزون منتج تام", 1400: "ضريبة مدخلات", 2100: "الموردون", 2200: "ضريبة مخرجات", 2300: "ضريبة أرباح تجارية / فروق", 3100: "رأس المال / أرصدة افتتاحية", 4100: "المبيعات", 4110: "مردودات المبيعات", 5100: "تكلفة المبيعات", 5200: "المصروفات", 5210: "مصاريف تصنيع محمّلة", 5300: "عجز / زيادة جرد"};
+  const addD = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+  const stk = iid => (byId(db.items, iid) || {}).kind === "fin" ? 1310 : 1300;
+  var journal = function(){
+    const J = [], e = (d, ref, type, ls) => { ls = ls.filter(l => Math.abs(l[1]) + Math.abs(l[2]) > 0.004).map(l => [l[0], r2(l[1]), r2(l[2])]);
+      const df = r2(ls.reduce((a, l) => a + l[1] - l[2], 0)); if (df) ls.push([2300, df < 0 ? -df : 0, df > 0 ? df : 0]); if (ls.length) J.push({d, ref, type, ls}); };
+    e("0000-00-00", "رصيد افتتاحي للخزينة", "افتتاحي", [[1100, +db.set.cashOpen || 0, 0], [3100, 0, +db.set.cashOpen || 0]]);
+    db.customers.forEach(c => e("0000-00-00", "افتتاحي عميل: " + c.name, "افتتاحي", [[1200, +c.open || 0, 0], [3100, 0, +c.open || 0]]));
+    db.suppliers.forEach(s => e("0000-00-00", "افتتاحي مورد: " + s.name, "افتتاحي", [[2100, 0, +s.open || 0], [3100, +s.open || 0, 0]]));
+    db.opens.forEach(o => { const v = o.qty * o.price, n = (byId(db.items, o.iid) || {}).name; o.adj ? e(o.date, "جرد: " + n, "جرد", [[stk(o.iid), v, 0], [5300, 0, v]]) : e(o.date, "رصيد افتتاحي: " + n, "افتتاحي", [[stk(o.iid), v, 0], [3100, 0, v]]); });
+    db.purchases.forEach(d => { const s = {}; d.lines.forEach(l => s[stk(l.iid)] = (s[stk(l.iid)] || 0) + l.qty * l.price); const t = d.sub * d.tax / 100;
+      e(d.date, "فاتورة شراء #" + d.no + (d.note ? " — " + d.note : ""), "مشتريات", Object.keys(s).map(k => [+k, s[k], 0]).concat([[1400, t, 0], [1100, 0, d.paid], [2100, 0, d.total - d.paid]])); });
+    db.sales.forEach(d => { const c = d.lines.reduce((a, l) => a + l.qty * ic(l.iid).avg, 0), t = d.sub * d.tax / 100;
+      e(d.date, "فاتورة بيع #" + d.no + (d.note ? " — " + d.note : ""), "مبيعات", [[1100, d.paid, 0], [1200, d.total - d.paid, 0], [4100, 0, d.sub], [2200, 0, t]]);
+      e(d.date, "تكلفة فاتورة بيع #" + d.no + (d.note ? " — " + d.note : ""), "مبيعات", [[5100, c, 0], [1310, 0, c]]); });
+    db.prod.forEach(p => e(p.date, "أمر تصنيع #" + p.no, "تصنيع", [[1310, p.cost, 0], [1300, 0, p.cost - (p.extra || 0)], [5210, 0, p.extra || 0]]));
+    db.payments.forEach(p => { const L = {c: ["تحصيل من عميل", [[1100, p.amount, 0], [1200, 0, p.amount]]], s: ["سداد لمورد", [[2100, p.amount, 0], [1100, 0, p.amount]]], cr: ["رد نقدية لعميل", [[1200, p.amount, 0], [1100, 0, p.amount]]], sr: ["استلام نقدية مرتدة من مورد", [[1100, p.amount, 0], [2100, 0, p.amount]]]}[p.type]; if (L) e(p.date, L[0] + (p.note ? " — " + p.note : ""), "خزينة", L[1]); });
+    (db.returns || []).forEach(r => { const t = r2(r.total - r.sub), nn = r.note ? " — " + r.note : "", m = {};
+      if (r.type === "s") { e(r.date, "مردود مبيعات #" + r.no + nn, "مردودات", [[4110, r.sub, 0], [2200, t, 0], [1200, 0, r.total]]); r.lines.forEach(l => m[stk(l.iid)] = (m[stk(l.iid)] || 0) + l.qty * (l.cost || 0)); const c = Object.values(m).reduce((x, y) => x + y, 0); e(r.date, "عكس تكلفة مردود مبيعات #" + r.no, "مردودات", Object.keys(m).map(k => [+k, m[k], 0]).concat([[5100, 0, c]])); }
+      else { r.lines.forEach(l => m[stk(l.iid)] = (m[stk(l.iid)] || 0) + l.qty * l.price); e(r.date, "مردود مشتريات #" + r.no + nn, "مردودات", [[2100, r.total, 0]].concat(Object.keys(m).map(k => [+k, 0, m[k]]), [[1400, 0, t]])); } });
+    db.expenses.forEach(x => e(x.date, "مصروف: " + (x.cat || "") + (x.note ? " — " + x.note : ""), "خزينة", [[5200, x.amount, 0], [1100, 0, x.amount]]));
+    return J.sort((a, b) => a.d < b.d ? -1 : 1);
+  };
+  const balances = asof => { const b = {}; journal().forEach(j => { if (j.d <= asof) j.ls.forEach(l => b[l[0]] = r2((b[l[0]] || 0) + l[1] - l[2])); }); return b; };
+  let AV = "je", AT = "", AD = today(), IW = "";
+  const tabsA = [["je", "القيود"], ["tb", "ميزان المراجعة"], ["is", "قائمة الدخل"], ["bs", "الميزانية"], ["rc", "مطابقة"]];
+  P.acct = () => {
+    const nav = `<div class="acts">${tabsA.map(t => `<button class="btn ${AV === t[0] ? "main" : ""}" data-act="x-av" data-id="${t[0]}">${t[1]}</button>`).join("")} <label>حتى تاريخ <input type="date" id="xd" value="${AD}"></label></div>`;
+    const b = balances(AD), g = k => b[k] || 0; let body = "";
+    if (AV === "je") { const ty = ["", "مشتريات", "مبيعات", "مردودات", "تصنيع", "خزينة", "افتتاحي", "جرد", "يدوي"];
+      body = `<div class="acts">${ty.map(t => `<button class="btn ${AT === t ? "main" : ""}" data-act="x-at" data-id="${t}">${t || "الكل"}</button>`).join("")}</div>` +
+        tbl(["التاريخ", "البيان", "الحساب", "مدين", "دائن"], journal().filter(j => j.d <= AD && (!AT || j.type === AT)).flatMap(j => j.ls.map((l, i) => [i ? "" : (j.d < "1" ? "—" : j.d), i ? "" : esc(j.ref), l[0] + " " + ACC[l[0]], l[1] ? money(l[1]) : "", l[2] ? money(l[2]) : ""]))); }
+    else if (AV === "tb") { const ks = Object.keys(ACC).filter(k => g(k)); let D = 0, C = 0;
+      const rows = ks.map(k => { const v = g(k); v > 0 ? D += v : C -= v; return [k, ACC[k], v > 0 ? money(v) : "", v < 0 ? money(-v) : ""]; }); rows.push(["", "<b>الإجمالي</b>", "<b>" + money(D) + "</b>", "<b>" + money(C) + "</b>"]);
+      body = tbl(["الكود", "الحساب", "مدين", "دائن"], rows) + `<p class="muted">${Math.abs(D - C) < .01 ? "✅ الميزان متزن" : "⚠️ غير متزن"}</p>`; }
+    else if (AV === "is") { const rev = -g(4100), cg = g(5100), ex = g(5200), mf = g(5210), np = r2(rev - cg - ex - mf - g(5300));
+      body = tbl(["البند", "المبلغ"], [["المبيعات", money(rev)], ["تكلفة المبيعات", money(cg)], ["مجمل الربح", money(rev - cg)], ["المصروفات", money(ex)], ["عجز/زيادة جرد", money(g(5300))], ["<b>صافي الربح</b>", "<b>" + money(np) + "</b>"]]); }
+    else if (AV === "bs") { const A = [1100, 1200, 1300, 1310, 1400], L = [2100, 2200, 2300], pr = -[4100, 5100, 5200, 5210, 5300].reduce((a, k) => a + g(k), 0), sA = A.reduce((a, k) => a + g(k), 0), sL = -L.reduce((a, k) => a + g(k), 0), sE = r2(-g(3100) + pr);
+      body = tbl(["الأصول", ""], A.map(k => [ACC[k], money(g(k))]).concat([["<b>إجمالي الأصول</b>", "<b>" + money(sA) + "</b>"]])) + tbl(["الخصوم وحقوق الملكية", ""], L.map(k => [ACC[k], money(-g(k))]).concat([["أرصدة افتتاحية / رأس المال", money(-g(3100))], ["أرباح الفترة", money(pr)], ["<b>إجمالي الخصوم وحقوق الملكية</b>", "<b>" + money(sL + sE) + "</b>"]])) + `<p class="muted">لا تشمل الأصول الثابتة والقروض والرواتب (تُضاف بمعرفة المحاسب).</p>`; }
+    else { const all = balances("9999"), c = db.customers.reduce((a, x) => a + bal("c", x.id), 0), s = db.suppliers.reduce((a, x) => a + bal("s", x.id), 0), iv = db.items.reduce((a, i) => a + stock(i.id) * ic(i.id).avg, 0), tot = Object.values(all).reduce((a, v) => a + v, 0);
+      const ln = (n, a, b) => [n, money(a), money(b), Math.abs(a - b) < 1 ? "✅" : `<span style="color:#c0392b">⚠️ فرق ${money(a - b)}</span>`];
+      body = tbl(["البند", "من القيود", "من البرنامج", ""], [ln("الخزينة", all[1100] || 0, cashBal()), ln("العملاء", all[1200] || 0, c), ln("الموردون", -(all[2100] || 0), s), ln("المخزون", (all[1300] || 0) + (all[1310] || 0), iv), ln("مدين = دائن", tot, 0)]) + `<p class="muted">فرق المخزون الصغير طبيعي بسبب فروق متوسط التكلفة. أي فرق كبير يعني فاتورة غير عادية.</p>`; }
+    return `<div class="card"><h2>القيود والميزانية</h2>${nav}${body}</div>`;
+  };
+  const lim = it => { const q = stock(it.id), m = +it.minq || 0; return !m ? 0 : q <= m ? 2 : q <= m * 1.25 ? 1 : 0; };
+  let expiring = () => { const out = []; db.items.forEach(it => { if (it.kind === "fin" && +it.life > 0 && stock(it.id) > 0) db.prod.filter(p => p.pid === it.id).slice(-3).forEach(p => { const x = addD(p.date, +it.life), dl = Math.round((Date.parse(x) - Date.parse(today())) / 864e5); if (dl <= (+db.set.warnDays || 30)) out.push([it.name, p.no, x, dl]); }); }); return out; };
+  P.alerts = () => `<div class="card"><h2>حدود الطلب والصلاحية</h2><p class="muted">اكتب حد الطلب لكل صنف (تحذير عند الاقتراب منه) ومدة الصلاحية بالأيام للمنتجات التامة.</p>${tbl(["الصنف", "الرصيد", "حد الطلب", "الصلاحية (يوم)", "الحالة"], db.items.map(i => [esc(i.name), num(stock(i.id)) + " " + esc(i.unit), `<input class="xl" data-id="${i.id}" data-k="minq" type="number" value="${i.minq || ""}" style="width:90px">`, i.kind === "fin" ? `<input class="xl" data-id="${i.id}" data-k="life" type="number" value="${i.life || ""}" style="width:80px">` : "—", ["", "🟠 قارب حد الطلب", "🔴 اشترِ الآن"][lim(i)]]))}</div>
+    <div class="card"><h2>قاربت الصلاحية</h2>${tbl(["المنتج", "أمر تصنيع", "تاريخ الانتهاء", "الأيام المتبقية"], expiring().map(x => [esc(x[0]), x[1], x[2], x[3] < 0 ? `<b style="color:#c0392b">انتهت منذ ${-x[3]}</b>` : x[3]]))}</div>`;
+  P.inv = () => { const w = IW || (db.whs[0] || {}).id; IW = w;
+    return `<div class="card"><h2>الجرد</h2><label>المخزن</label><select id="iw">${db.whs.map(x => `<option value="${x.id}" ${x.id === w ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+    ${tbl(["الصنف", "الدفتري", "الفعلي", "الفرق", "قيمة الفرق"], db.items.filter(i => invOk(i, w)).map(i => [esc(i.name), num(mv(i.id, w)), `<input class="cnt" data-id="${i.id}" type="number" step="any" style="width:90px">`, `<span id="df${i.id}"></span>`, `<span id="dv${i.id}"></span>`]))}
+    <div class="acts"><button class="btn main" data-act="x-cnt">اعتماد الجرد وتسجيل الفروق</button></div><p class="muted">اترك الخانة فارغة للأصناف اللي ما جردتهاش. العجز والزيادة تتسجل كتسوية وقيدها تلقائي.</p></div>`; };
+  const bannerHome = () => { const l = db.items.filter(i => lim(i)), x = expiring(); return (l.length || x.length) ? `<div class="card warn"><b>⚠️ تنبيهات:</b> ${l.map(i => lim(i) === 2 ? "🔴 اشترِ " + esc(i.name) : "🟠 " + esc(i.name) + " قارب حد الطلب").join(" • ")} ${x.map(y => "⏳ " + esc(y[0]) + (y[3] < 0 ? " انتهت" : " بعد " + y[3] + " يوم")).join(" • ")}</div>` : ""; };
+  if (P.home) { const h0 = P.home; P.home = (...a) => bannerHome() + h0(...a); }
+  TABS.splice(TABS.findIndex(t => t[0] === "whs") + 1, 0, ["alerts", "حدود الطلب والصلاحية"], ["inv", "الجرد"], ["acct", "القيود والميزانية"]);
+  [["wh", ["alerts", "inv"]], ["acc", ["alerts", "acct"]], ["rep", ["alerts", "acct"]], ["prod", ["alerts"]]].forEach(x => ROLES[x[0]][1].push(...x[1]));
+  $("main").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act;
+    if (a === "x-av") { AV = b.dataset.id; render(); } else if (a === "x-at") { AT = b.dataset.id; render(); }
+    else if (a === "x-cnt-old") { let n = 0; document.querySelectorAll(".cnt").forEach(i => { if (i.value === "") return; const d = r2(+i.value - mv(i.dataset.id, IW)); if (d) { db.opens.push({id: uid(), date: today(), iid: i.dataset.id, wid: IW, qty: d, price: ic(i.dataset.id).avg || 0, adj: true}); n++; } });
+      if (n) { lg("جرد: " + n + " صنف"); save(); toast("تم تسجيل " + n + " فرق ✓"); render(); } else toast("لا توجد فروق"); } });
+  $("main").addEventListener("change", e => { const t = e.target;
+    if (t.id === "xd") { AD = t.value || today(); render(); } else if (t.id === "iw") { IW = t.value; render(); }
+    else if (t.classList.contains("xl")) { const it = byId(db.items, t.dataset.id); it[t.dataset.k] = +t.value || 0; save(); render(); } });
+  $("main").addEventListener("input", e => { const t = e.target; if (!t.classList.contains("cnt")) return; const d = t.value === "" ? null : r2(+t.value - mv(t.dataset.id, IW)); $("df" + t.dataset.id).textContent = d === null ? "" : d; $("dv" + t.dataset.id).textContent = d === null ? "" : money(d * ic(t.dataset.id).avg); });
+  /* ===== شجرة حسابات قابلة للتعديل + قيود يدوية + دفعات الصلاحية ===== */
+  const accName = k => ((db.accounts || []).find(a => a.id === String(k)) || {}).name || ACC[k] || k;
+  const allCodes = () => { const s = new Set(Object.keys(ACC).map(Number)); (db.accounts || []).forEach(a => s.add(+a.id)); return [...s].sort((a, b) => a - b); };
+  const accOpts = () => allCodes().map(c => [c, c + " " + accName(c)]);
+  const kindOf = c => ["", "أصل", "خصم", "حقوق ملكية", "إيراد", "مصروف"][String(c)[0]] || "—";
+  expiring = () => { const out = [], wd = +db.set.warnDays || 30, dl = x => Math.round((Date.parse(x) - Date.parse(today())) / 864e5);
+    db.items.forEach(it => { if (it.kind === "fin" && +it.life > 0 && stock(it.id) > 0) db.prod.filter(p => p.pid === it.id).slice(-3).forEach(p => { const x = addD(p.date, +it.life); if (dl(x) <= wd) out.push([it.name, "أمر تصنيع #" + p.no, x, dl(x)]); });
+      (it.batches || []).forEach(b => { if (stock(it.id) > 0 && (!b.pur || db.purchases.some(p => p.id === b.pur)) && dl(b.exp) <= wd) out.push([it.name, (b.ref || "دفعة") + " — كمية " + (b.q || "") + (b.pd ? " (إنتاج " + b.pd + ")" : ""), b.exp, dl(b.exp)]); }); });
+    return out.sort((a, b) => a[3] - b[3]); };
+  P.alerts = () => `<div class="card"><h2>حدود الطلب والصلاحية</h2><p class="muted">حد الطلب: تحذير عند الاقتراب منه. الصلاحية بالأيام للمنتج التام (من أمر التصنيع). وللخامات والمنتجات: زر «+ صلاحية» لتسجيل دفعة بتاريخ إنتاجها وانتهائها.</p>
+    <label>التنبيه قبل الانتهاء بـ (يوم)</label><input class="xw" type="number" value="${db.set.warnDays || 30}" style="width:90px">
+    ${tbl(["الصنف", "الرصيد", "حد الطلب", "الصلاحية (يوم)", "الدفعات", "الحالة"], db.items.map(i => [esc(i.name), num(stock(i.id)) + " " + esc(i.unit), `<input class="xl" data-id="${i.id}" data-k="minq" type="number" value="${i.minq || ""}" style="width:90px">`, i.kind === "fin" ? `<input class="xl" data-id="${i.id}" data-k="life" type="number" value="${i.life || ""}" style="width:80px">` : "—",
+      (i.batches || []).map((b, n) => `${esc(b.exp)} (${b.q || ""}) <button class="mini d" data-act="x-dbatch" data-id="${i.id}" data-k="${n}">×</button>`).join("<br>") + `<br><button class="mini" data-act="x-batch" data-id="${i.id}">+ صلاحية</button>`, ["", "🟠 قارب حد الطلب", "🔴 اشترِ الآن"][lim(i)]]))}</div>
+    <div class="card"><h2>قاربت الصلاحية</h2>${tbl(["الصنف", "المصدر", "تاريخ الانتهاء", "الأيام المتبقية"], expiring().map(x => [esc(x[0]), esc(x[1]), x[2], x[3] < 0 ? `<b style="color:#c0392b">انتهت منذ ${-x[3]}</b>` : x[3]]))}</div>`;
+  const _j = journal; journal = () => { const J = _j(); (db.entries || []).forEach(n => { const v = +n.amt || 0; if (v) J.push({d: n.date, ref: n.ref || "قيد يدوي", type: "يدوي", id: n.id, ls: [[+n.dr, r2(v), 0], [+n.cr, 0, r2(v)]]}); }); return J.sort((a, b) => a.d < b.d ? -1 : 1); };
+  const _a = P.acct; tabsA.splice(0, tabsA.length, ["je", "القيود"], ["man", "قيود يدوية"], ["coa", "شجرة الحسابات"], ["tb", "ميزان المراجعة"], ["is", "قائمة الدخل"], ["bs", "الميزانية"], ["rc", "مطابقة"]);
+  P.acct = () => {
+    if (!["man", "coa", "tb", "is", "bs"].includes(AV)) return _a();
+    const nav = `<div class="acts">${tabsA.map(t => `<button class="btn ${AV === t[0] ? "main" : ""}" data-act="x-av" data-id="${t[0]}">${t[1]}</button>`).join("")} <label>حتى تاريخ <input type="date" id="xd" value="${AD}"></label></div>`;
+    const b = balances(AD), g = k => b[k] || 0, cs = allCodes(), grp = d => cs.filter(c => String(c)[0] === d && g(c)); let body = "";
+    if (AV === "coa") body = `<div class="acts"><button class="btn main" data-act="x-nacc">+ حساب جديد</button></div>` + tbl(["الكود", "الحساب", "النوع", ""], cs.map(c => [c, esc(accName(c)), kindOf(c), B("x-eacc", c, "تعديل الاسم")]));
+    else if (AV === "man") body = `<div class="acts"><button class="btn main" data-act="x-man">+ قيد يدوي</button></div>` + tbl(["التاريخ", "البيان", "مدين", "دائن", "المبلغ", ""], (db.entries || []).slice().reverse().map(n => [n.date, esc(n.ref), n.dr + " " + esc(accName(n.dr)), n.cr + " " + esc(accName(n.cr)), money(n.amt), CU.role === "admin" ? B("x-dman", n.id, "حذف", "d") : ""])) + `<p class="muted">للتحويل بين الخزينة والبنك (1100 ← 1110)، ورأس المال، والأصول الثابتة، والقروض، والرواتب.</p>`;
+    else if (AV === "tb") { let D = 0, C = 0; const rows = cs.filter(g).map(k => { const v = g(k); v > 0 ? D += v : C -= v; return [k, esc(accName(k)), v > 0 ? money(v) : "", v < 0 ? money(-v) : ""]; }); rows.push(["", "<b>الإجمالي</b>", "<b>" + money(D) + "</b>", "<b>" + money(C) + "</b>"]);
+      body = tbl(["الكود", "الحساب", "مدين", "دائن"], rows) + `<p class="muted">${Math.abs(D - C) < .01 ? "✅ الميزان متزن" : "⚠️ غير متزن"}</p>`; }
+    else if (AV === "is") { const rv = grp("4"), ex = grp("5"), sr = rv.reduce((a, c) => a - g(c), 0), se = ex.reduce((a, c) => a + g(c), 0);
+      body = tbl(["البند", "المبلغ"], [["<b>الإيرادات</b>", ""]].concat(rv.map(c => [esc(accName(c)), money(-g(c))]), [["<b>المصروفات والتكاليف</b>", ""]], ex.map(c => [esc(accName(c)), money(g(c))]), [["<b>صافي الربح</b>", "<b>" + money(sr - se) + "</b>"]])); }
+    else { const as = grp("1"), li = grp("2"), eq = grp("3"), pr = [...grp("4"), ...grp("5")].reduce((a, c) => a - g(c), 0), sA = as.reduce((a, c) => a + g(c), 0), sL = li.reduce((a, c) => a - g(c), 0), sE = eq.reduce((a, c) => a - g(c), 0) + pr;
+      body = tbl(["الأصول", ""], as.map(c => [esc(accName(c)), money(g(c))]).concat([["<b>إجمالي الأصول</b>", "<b>" + money(sA) + "</b>"]])) + tbl(["الخصوم وحقوق الملكية", ""], li.map(c => [esc(accName(c)), money(-g(c))]).concat(eq.map(c => [esc(accName(c)), money(-g(c))]), [["أرباح الفترة", money(pr)], ["<b>الإجمالي</b>", "<b>" + money(sL + sE) + "</b>"]])) + `<p class="muted">${Math.abs(sA - sL - sE) < .01 ? "✅ الميزانية متزنة" : "⚠️ غير متزنة"} — الأصول الثابتة والقروض والرواتب تُسجَّل من «قيود يدوية».</p>`; }
+    return `<div class="card"><h2>القيود والميزانية</h2>${nav}${body}</div>`; };
+  $("main").addEventListener("click", async e => { const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act, id = b.dataset.id;
+    if (a === "x-nacc") { const v = await ask("حساب جديد", [{k: "c", label: "الكود (رقم: 1=أصل 2=خصم 3=حقوق 4=إيراد 5=مصروف)"}, {k: "n", label: "اسم الحساب"}]); if (!v) return; const c = String(parseInt(v.c)); if (!/^[1-5]\d{2,5}$/.test(c) || !v.n) return toast("كود غير صحيح"); if (allCodes().includes(+c)) return toast("الكود مستخدم"); (db.accounts = db.accounts || []).push({id: c, name: v.n}); save(); render(); }
+    else if (a === "x-eacc") { const v = await ask("تعديل اسم الحساب " + id, [{k: "n", label: "الاسم", value: accName(id)}]); if (!v || !v.n) return; db.accounts = db.accounts || []; const x = db.accounts.find(z => z.id === id); x ? x.name = v.n : db.accounts.push({id, name: v.n}); save(); render(); }
+    else if (a === "x-man") { const v = await ask("قيد يدوي", [{k: "date", label: "التاريخ", type: "date", value: today()}, {k: "ref", label: "البيان"}, {k: "dr", label: "حساب مدين", options: accOpts()}, {k: "cr", label: "حساب دائن", options: accOpts()}, {k: "amt", label: "المبلغ", type: "number"}]); if (!v) return; if (!(+v.amt > 0) || v.dr === v.cr) return toast("راجع الحسابين والمبلغ"); (db.entries = db.entries || []).push({id: uid(), date: v.date || today(), ref: v.ref || "قيد يدوي", dr: v.dr, cr: v.cr, amt: +v.amt}); lg("قيد يدوي " + v.amt); save(); render(); }
+    else if (a === "x-dman") { if (window.confirm("حذف القيد؟")) { db.entries = db.entries.filter(n => n.id !== id); save(); render(); } }
+    else if (a === "x-batch") { const v = await ask("دفعة بتاريخ صلاحية", [{k: "q", label: "الكمية", type: "number"}, {k: "pd", label: "تاريخ الإنتاج", type: "date"}, {k: "exp", label: "تاريخ الانتهاء", type: "date"}]); if (!v || !v.exp) return; const it = byId(db.items, id); (it.batches = it.batches || []).push({q: +v.q || 0, pd: v.pd || "", exp: v.exp}); save(); render(); }
+    else if (a === "x-dbatch") { const it = byId(db.items, id); it.batches.splice(+b.dataset.k, 1); save(); render(); } });
+  $("main").addEventListener("change", e => { if (e.target.classList.contains("xw")) { db.set.warnDays = +e.target.value || 30; save(); render(); } });
+  /* ===== توقيعات أسفل الطباعة + طباعة كشف الجرد ===== */
+  const SIG = {sales: ["البائع", "مدير المبيعات", "المستلم"], pur: ["مسؤول المشتريات", "مدير المشتريات", "أمين المخزن"], stores: ["أمين المخزن", "مدير المخازن", "لجنة الجرد"], prod: ["مسؤول التصنيع", "مدير الإنتاج", "أمين المخزن"], acc: ["المحاسب", "المدير المالي", "يعتمد المدير العام"]};
+  const sigKind = h => /فاتورة بيع|مردود مبيعات/.test(h) ? "sales" : /فاتورة مشتريات|مردود مشتريات/.test(h) ? "pur" : /كشف جرد/.test(h) ? "stores" : ({sales: "sales", pur: "pur", items: "stores", bom: "stores", whs: "stores", imp: "stores", inv: "stores", alerts: "stores", prod: "prod"})[tab] || "acc";
+  const sigBlock = h => `<div style="display:flex;gap:18px;margin-top:46px;page-break-inside:avoid">${SIG[sigKind(h)].map(s => `<div style="flex:1;text-align:center;border-top:1px solid #000;padding-top:6px;font-size:13px"><b>${s}</b><br><br><span style="font-size:11px">الاسم: ................ &nbsp; التوقيع: ................ &nbsp; التاريخ: ........</span></div>`).join("")}</div>`;
+  const _pi = P.inv; P.inv = () => _pi().replace('<div class="acts"><button class="btn main" data-act="x-cnt">', '<div class="acts"><button class="btn" data-act="x-prt">🖨️ طباعة كشف الجرد</button> <button class="btn main" data-act="x-cnt">');
+  $("main").addEventListener("click", e => { if (!e.target.closest('[data-act="x-prt"]')) return; const w = byId(db.whs, IW) || {};
+    const rows = [...document.querySelectorAll(".cnt")].map(i => { const it = byId(db.items, i.dataset.id), bk = mv(it.id, IW), has = i.value !== "", d = has ? r2(+i.value - bk) : 0; return [esc(it.name), esc(it.unit || ""), num(bk), has ? num(+i.value) : "........", has ? num(d) : "لم تُجرد", has ? money(d * ic(it.id).avg) : ""]; });
+    printHTML(head("كشف جرد — مخزن: " + (w.name || "") + " — بتاريخ " + today()) + tbl(["الصنف", "الوحدة", "الدفتري", "الفعلي", "الفرق", "قيمة الفرق"], rows.concat([["<b>الإجمالي</b>", "", "", "", "", "<b>صافي: " + money(r2([...document.querySelectorAll(".cnt")].reduce((a, i) => i.value === "" ? a : a + (+i.value - mv(i.dataset.id, IW)) * (ic(i.dataset.id).avg || 0), 0))) + "</b>"]]))); });
+  /* ===== أرشيف الجرد ===== */
+  let SV = null;
+  const stDet = s => { const sm = f => s.lines.filter(f).reduce((a, l) => a + l.val, 0);
+    return tbl(["الصنف", "الوحدة", "الرصيد قبل الجرد", "الفعلي", "الفرق", "قيمة الفرق"], s.lines.map(l => [esc(l.name), esc(l.unit), num(l.book), num(l.actual), l.diff > 0 ? "+" + num(l.diff) : num(l.diff), money(l.val)]).concat([["<b>الإجمالي</b>", "", "", "", "عجز: " + money(-sm(l => l.val < 0)) + " / زيادة: " + money(sm(l => l.val > 0)), "<b>" + money(sm(() => true)) + "</b>"]])); };
+  const _pi2 = P.inv;
+  P.inv = () => { const sts = (db.stocktakes || []).slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b._t || 0) - (a._t || 0)), s = SV && sts.find(x => x.id === SV);
+    if (s) return `<div class="card"><h2>${esc(s.title)} — ${esc(s.wname)}</h2><p class="muted">بتاريخ ${esc(s.date)} — اعتمده: ${esc(s.by || "")}</p>${stDet(s)}<div class="acts"><button class="btn main" data-act="x-spr" data-id="${s.id}">🖨️ طباعة</button> <button class="btn" data-act="x-sv" data-id="">رجوع للأرشيف</button></div></div>`;
+    return _pi2() + `<div class="card"><h2>أرشيف الجرود</h2>${tbl(["الجرد", "التاريخ", "المخزن", "الأصناف", "العجز", "الزيادة", ""], sts.map(x => [esc(x.title), x.date, esc(x.wname), x.lines.length, money(-x.lines.filter(l => l.val < 0).reduce((a, l) => a + l.val, 0)), money(x.lines.filter(l => l.val > 0).reduce((a, l) => a + l.val, 0)), B("x-sv", x.id, "عرض") + (CU.role === "admin" ? " " + B("x-dsv", x.id, "حذف", "d") : "")]))}</div>`; };
+  $("main").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act, id = b.dataset.id;
+    if (a === "x-sv") { SV = id || null; render(); window.scrollTo(0, 0); }
+    else if (a === "x-dsv") { if (CU.role === "admin" && window.confirm("حذف الجرد من الأرشيف؟ (التسوية والقيد المسجلين لن يتأثروا)")) { db.stocktakes = db.stocktakes.filter(x => x.id !== id); save(); render(); } }
+    else if (a === "x-spr") { const s = db.stocktakes.find(x => x.id === id); if (s) printHTML(head("كشف جرد — " + s.title + " — مخزن: " + s.wname + " — بتاريخ " + s.date) + stDet(s)); }
+    else if (a === "x-cnt") { const w = byId(db.whs, IW) || {}, lines = []; let n = 0;
+      document.querySelectorAll(".cnt").forEach(i => { if (i.value === "") return; const it = byId(db.items, i.dataset.id), bk = mv(it.id, IW), ac = +i.value, d = r2(ac - bk), av = ic(it.id).avg || 0;
+        lines.push({iid: it.id, name: it.name, unit: it.unit || "", book: bk, actual: ac, diff: d, val: r2(d * av)}); if (d) { db.opens.push({id: uid(), date: today(), iid: it.id, wid: IW, qty: d, price: av, adj: true}); n++; } });
+      if (!lines.length) return toast("اكتب كمية فعلية لصنف واحد على الأقل");
+      const dt = today(), p = dt.split("-"); (db.stocktakes = db.stocktakes || []).push({id: uid(), date: dt, wid: IW, wname: w.name || "", title: "جرد شهر " + (+p[1]) + " / " + p[0], by: CU.name || CU.user || "", lines});
+      lg("اعتماد جرد: " + lines.length + " صنف، " + n + " فرق"); save(); toast("تم اعتماد الجرد وحفظه في الأرشيف ✓"); render(); } });
+  /* ===== إجمالي جدول الجرد ===== */
+  const _pi3 = P.inv;
+  P.inv = () => { const r = _pi3(); if (SV) return r; const w = IW, bk = r2(db.items.filter(i => invOk(i, w)).reduce((a, i) => a + mv(i.id, w), 0));
+    return r.replace("</tbody>", `</tbody><tfoot><tr><td><b>الإجمالي</b></td><td id="tb"><b>${num(bk)}</b></td><td id="ta"></td><td id="td"></td><td id="tv"></td></tr></tfoot>`); };
+  $("main").addEventListener("input", e => { if (!e.target.classList.contains("cnt")) return; let A = 0, D = 0, S = 0, sh = 0, ov = 0;
+    document.querySelectorAll(".cnt").forEach(i => { if (i.value === "") return; const d = r2(+i.value - mv(i.dataset.id, IW)), v = d * (ic(i.dataset.id).avg || 0); A += +i.value; D += d; S += v; v < 0 ? sh -= v : ov += v; });
+    $("ta").innerHTML = "<b>" + num(r2(A)) + "</b>"; $("td").innerHTML = "<b>" + num(r2(D)) + "</b>"; $("tv").innerHTML = "<b>" + (S > 0 ? "+" : "") + money(S) + (S > 0 ? " زيادة" : S < 0 ? " عجز" : "") + "</b><br><small>عجز " + money(sh) + " / زيادة " + money(ov) + "</small>"; });
+  /* ===== المردودات ===== */
+  const RD = {s: null, p: null}, newRD = () => ({date: today(), pid: "", wid: "", tax: 14, note: "", lines: [{iid: "", qty: "", price: ""}]});
+  const retPrice = (t, iid, pid) => { let x = 0; (t === "s" ? db.sales : db.purchases).forEach(d => { if (!pid || d.pid === pid) d.lines.forEach(l => { if (l.iid === iid) x = l.price; }); }); return x; };
+  const rtot = d => { const sub = r2(d.lines.reduce((a, l) => a + (+l.qty || 0) * (+l.price || 0), 0)), vat = r2(sub * (+d.tax || 0) / 100); return {sub, vat, total: r2(sub + vat)}; };
+  function retSum(t){ let q = 0, v = 0; (db.returns || []).forEach(r => { if (r.type === t) { r.lines.forEach(l => q += l.qty); v += r.total; } }); return {q: r2(q), v: r2(v)}; }
+  const rline = r => ((byId(db.items, r.iid) || {}).name || "—");
+  const retHTML = t => { const d = RD[t] = RD[t] || newRD(); if (!d.wid) d.wid = (db.whs[0] || {}).id || ""; const isS = t === "s", T = rtot(d),
+      o = (a, v) => a.map(x => `<option value="${x.id}" ${x.id === v ? "selected" : ""}>${esc(x.name)}</option>`).join(""), at = (f, i) => `data-rf="${f}" data-rt="${t}"${i === undefined ? "" : ` data-ri="${i}"`}`;
+    const list = (db.returns || []).filter(r => r.type === t).slice().reverse();
+    return `<div class="card"><h2>${isS ? "مردودات المبيعات (مرتجع من عميل)" : "مردودات المشتريات (مرتجع لمورد)"}</h2>
+    <label>التاريخ</label><input type="date" ${at("date")} value="${d.date}">
+    <label>${isS ? "العميل" : "المورد"}</label><select ${at("pid")}><option value="">— اختر —</option>${o(isS ? db.customers : db.suppliers, d.pid)}</select>
+    <label>المخزن</label><select ${at("wid")}>${o(db.whs, d.wid)}</select>
+    ${tbl(["الصنف", "الكمية", "السعر", ""], d.lines.map((l, i) => [`<select ${at("iid", i)}><option value="">— صنف —</option>${o(db.items, l.iid)}</select>`, `<input type="number" step="any" ${at("qty", i)} value="${esc(l.qty)}" style="width:80px">`, `<input type="number" step="any" ${at("price", i)} value="${esc(l.price)}" style="width:90px">`, B("x-rdl", t, "×", "d", i)]))}
+    <div class="acts"><button class="btn" data-act="x-rad" data-id="${t}">+ سطر</button></div>
+    <label>الضريبة %</label><input type="number" ${at("tax")} value="${d.tax}" style="width:90px"><label>ملاحظة</label><input ${at("note")} value="${esc(d.note)}">
+    <p id="rt${t}">قبل الضريبة: <b>${money(T.sub)}</b> — الضريبة: <b>${money(T.vat)}</b> — الإجمالي: <b>${money(T.total)}</b></p>
+    <div class="acts"><button class="btn main" data-act="x-rsv" data-id="${t}">حفظ المردود</button></div></div>
+    <div class="card"><h2>سجل المردودات</h2>${tbl(["رقم", "التاريخ", isS ? "العميل" : "المورد", "الكمية", "القيمة", ""], list.map(r => [r.no, r.date, esc(pname(isS ? "c" : "s", r.pid)), num(r.lines.reduce((a, l) => a + l.qty, 0)), money(r.total), B("x-rpr", r.id, "طباعة") + (CU.role === "admin" ? " " + B("x-rdel", r.id, "حذف", "d") : "")]))}</div>`; };
+  P.rs = () => retHTML("s"); P.rp = () => retHTML("p");
+  const retPrint = r => { const isS = r.type === "s"; printHTML(head((isS ? "مردود مبيعات رقم " : "مردود مشتريات رقم ") + r.no) + `<div>التاريخ: ${esc(r.date)} — ${isS ? "العميل" : "المورد"}: ${esc(pname(isS ? "c" : "s", r.pid))}</div><br>` +
+    tbl(["الصنف", "الكمية", "السعر", "المبلغ"], r.lines.map(l => [esc(rline(l)), num(l.qty), money(l.price), money(l.qty * l.price)])) + `<br>${r.note ? "<div><b>ملاحظات:</b> " + esc(r.note) + "</div>" : ""}<table border="1" cellpadding="6" style="width:60%;border-collapse:collapse;margin-top:6px"><tr><td>قبل الضريبة</td><td><b>${money(r.sub)}</b></td></tr><tr><td>الضريبة ${r.tax}%</td><td><b>${money(r2(r.total - r.sub))}</b></td></tr><tr style="background:#eee"><td><b>الإجمالي</b></td><td><b>${money(r.total)}</b></td></tr></table>`); };
+  const rset = e => { const t = e.target, f = t.dataset.rf; if (!f) return; const d = RD[t.dataset.rt]; if (!d) return;
+    if (t.dataset.ri !== undefined) { const l = d.lines[+t.dataset.ri]; l[f] = t.value; if (f === "iid" && e.type === "change") { l.price = retPrice(t.dataset.rt, t.value, d.pid) || ""; render(); return; } } else d[f] = t.value;
+    const T = rtot(d), el = $("rt" + t.dataset.rt); if (el) el.innerHTML = `قبل الضريبة: <b>${money(T.sub)}</b> — الضريبة: <b>${money(T.vat)}</b> — الإجمالي: <b>${money(T.total)}</b>`; };
+  $("main").addEventListener("input", rset); $("main").addEventListener("change", rset);
+  $("main").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act, id = b.dataset.id;
+    if (a === "x-rad") { RD[id].lines.push({iid: "", qty: "", price: ""}); render(); }
+    else if (a === "x-rdl") { const d = RD[id]; d.lines.splice(+b.dataset.k, 1); if (!d.lines.length) d.lines.push({iid: "", qty: "", price: ""}); render(); }
+    else if (a === "x-rpr") { const r = (db.returns || []).find(x => x.id === id); if (r) retPrint(r); }
+    else if (a === "x-rdel") { if (CU.role === "admin" && window.confirm("حذف المردود؟ (المخزون والرصيد هيرجعوا لحالتهم قبله)")) { db.returns = db.returns.filter(x => x.id !== id); save(); render(); } }
+    else if (a === "x-rsv") { const d = RD[id], isS = id === "s"; const lines = d.lines.filter(l => l.iid && +l.qty > 0).map(l => ({iid: l.iid, qty: +l.qty, price: +l.price || 0, cost: ic(l.iid).avg || 0}));
+      if (!d.pid) return toast("اختر " + (isS ? "العميل" : "المورد")); if (!d.wid) return toast("اختر المخزن"); if (!lines.length) return toast("أضف صنفاً بكمية");
+      if (!isS) for (const l of lines) if (mv(l.iid, d.wid) < l.qty) return toast("الرصيد لا يكفي: " + rline(l));
+      const T = rtot({lines, tax: d.tax}), no = (db.returns || []).filter(r => r.type === id).reduce((a, r) => Math.max(a, r.no), 0) + 1;
+      (db.returns = db.returns || []).push({id: uid(), type: id, no, date: d.date || today(), pid: d.pid, wid: d.wid, lines, sub: T.sub, tax: +d.tax || 0, total: T.total, note: d.note || ""});
+      lg((isS ? "مردود مبيعات " : "مردود مشتريات ") + no); RD[id] = null; save(); toast("تم تسجيل المردود ✓"); render(); } });
+  { const i = TABS.findIndex(t => t[0] === "pur"); TABS.splice(i >= 0 ? i + 1 : TABS.length, 0, ["rs", "مردودات المبيعات"], ["rp", "مردودات المشتريات"]);
+    [["sales", ["rs"]], ["pur", ["rp"]], ["acc", ["rs", "rp"]], ["rep", ["rs", "rp"]]].forEach(x => ROLES[x[0]] && ROLES[x[0]][1].push(...x[1])); }
+  /* ===== وحدات مرنة + زر الخزينة + فلتر الجرد + تقرير التصنيع ===== */
+  const allUnits = () => [...new Set([...C.units, "شيكارة", "طن", "متر", ...(db.set.units || [])])];
+  const _ask0 = ask;
+  ask = async function(t, f, ok){ const v = await _ask0(t, f, ok); if (v && v.unit === "__new") { const n = await _ask0("وحدة قياس جديدة", [{k: "u", label: "اسم الوحدة (مثال: شيكارة، طن، متر)"}]); const u = n && (n.u || "").trim();
+      if (u) { db.set.units = db.set.units || []; if (!allUnits().includes(u)) db.set.units.push(u); save(); v.unit = u; } else v.unit = allUnits()[0]; } return v; };
+  unitOpts = () => allUnits().map(u => [u, u]).concat([["__new", "➕ وحدة جديدة…"]]);
+  const whKind = w => { const x = byId(db.whs, w) || {}; if (x.kind) return x.kind; if (/منتج|تام/.test(x.name || "")) return "fin"; if (/خام|مستلزم/.test(x.name || "")) return "raw"; return "all"; };
+  const invOk = (i, w) => { const k = whKind(w); return k === "all" ? (mv(i.id, w) || i.kind) : i.kind === k; };
+  const _pi5 = P.inv; P.inv = () => { const r = _pi5(); if (SV) return r; const k = whKind(IW);
+    return r.replace(/(<select id="iw">[\s\S]*?<\/select>)/, `$1<label>نوع الأصناف في هذا المخزن</label><select id="ik">${[["all", "الكل"], ["fin", "منتجات تامة فقط"], ["raw", "خامات فقط"]].map(o => `<option value="${o[0]}" ${o[0] === k ? "selected" : ""}>${o[1]}</option>`).join("")}</select>`); };
+  $("main").addEventListener("change", e => { const t = e.target; if (t.id === "ik") { const w = byId(db.whs, IW); if (w) { w.kind = t.value; save(); render(); } } else if (t.classList.contains("px")) { PX[t.dataset.k] = t.value || today(); render(); } });
+  const PX = {from: today(), to: today()};
+  const prodDay = () => db.prod.filter(p => p.date >= PX.from && p.date <= PX.to);
+  const _pp = P.prod; P.prod = () => { const L = prodDay();
+    return _pp() + `<div class="card"><h2>تقرير التصنيع بالتاريخ</h2><div class="row"><div><label>من يوم</label><input type="date" class="px" data-k="from" value="${PX.from}"></div><div><label>إلى يوم</label><input type="date" class="px" data-k="to" value="${PX.to}"></div></div>
+    ${tbl(["رقم", "التاريخ", "المنتج", "الكمية", "إجمالي التكلفة"], L.map(p => [p.no, p.date, esc((byId(db.items, p.pid) || {}).name || "—"), num(p.qty), money(p.cost)]))}
+    <div class="acts"><button class="btn main" data-act="x-pprint">🖨️ طباعة تصنيع ${PX.from === PX.to ? "اليوم" : "الفترة"}</button></div></div>`; };
+  $("main").addEventListener("click", async e => { const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act;
+    if (a === "x-pprint") { const L = prodDay(); if (!L.length) return toast("لا توجد أوامر تصنيع في هذه الفترة"); const tot = L.reduce((s, p) => s + p.cost, 0);
+      printHTML(head("تقرير التصنيع — " + (PX.from === PX.to ? PX.from : "من " + PX.from + " إلى " + PX.to)) + tbl(["رقم", "التاريخ", "المنتج المنتَج", "الكمية", "الخامات المسحوبة", "إجمالي التكلفة"], L.map(p => [p.no, p.date, esc((byId(db.items, p.pid) || {}).name || "—"), num(p.qty), p.lines.map(l => esc((byId(db.items, l.iid) || {}).name || "—") + " " + num(l.qty)).join("، "), money(p.cost)]).concat([["", "", "<b>الإجمالي</b>", num(r2(L.reduce((s, p) => s + p.qty, 0))), "", "<b>" + money(tot) + "</b>"]]))); }
+    else if (a === "x-cashpay") { const opts = []; db.customers.forEach(c => opts.push(["c:" + c.id, "عميل: " + c.name])); db.suppliers.forEach(s => opts.push(["s:" + s.id, "مورد: " + s.name])); if (!opts.length) return toast("أضف عميلاً أو مورداً أولاً");
+      const v = await ask("تحصيل / سداد", [{k: "p", label: "العميل أو المورد", options: opts}, {k: "type", label: "نوع الحركة", options: [["n", "تحصيل من عميل / سداد لمورد (الاتجاه العادي)"], ["r", "رد نقدية لعميل / استلام نقدية من مورد (عكسي)"]]}, {k: "amount", label: "المبلغ", type: "number"}, {k: "date", label: "التاريخ", type: "date", value: today()}, {k: "note", label: "ملاحظة (اختياري)"}]); if (!v) return;
+      const amt = r2(v.amount), kind = v.p.split(":")[0], pid = v.p.split(":")[1]; if (!(amt > 0)) return toast("اكتب مبلغاً صحيحاً");
+      db.payments.push({id: uid(), date: v.date || today(), type: kind + (v.type === "r" ? "r" : ""), pid, amount: amt, note: v.note}); lg("حركة نقدية " + amt); save(); render(); toast("تم التسجيل ✓"); } });
+  render();
+})();
+</script>
+</body>
+</html>
