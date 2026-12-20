@@ -52,7 +52,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
  #print table{table-layout:auto;max-width:100%}#print td,#print th{white-space:normal!important;overflow-wrap:break-word;word-break:normal;font-size:11px;line-height:1.5;vertical-align:top}
 }
 #menuBtn,.nav .mo,#navBg{display:none}
-@media (max-width:700px){
+@media (max-width:700px), (pointer:coarse) and (max-width:1100px){
  #menuBtn:not([hidden]){display:inline-block}
  #outBtn,#themeBtn{display:none!important}
  .nav{position:fixed;top:0;bottom:0;right:0;width:78%;max-width:320px;flex-direction:column;overflow-y:auto;overflow-x:hidden;background:var(--card);z-index:50;padding:14px;margin:0;gap:8px;transform:translateX(100%);transition:transform .2s;box-shadow:-4px 0 18px rgba(0,0,0,.25)}
