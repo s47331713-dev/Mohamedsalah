@@ -51,11 +51,15 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
  #print h1{font-size:18px;margin-bottom:2px}#print table{width:100%;border-collapse:collapse}#print th,#print td{border:1px solid #444;padding:4px 6px;color:#000;background:#fff}
  #print table{table-layout:auto;max-width:100%}#print td,#print th{white-space:normal!important;overflow-wrap:break-word;word-break:normal;font-size:11px;line-height:1.5;vertical-align:top}
 }
+#menuBtn,.nav .mo,#navBg{display:none}
 @media (max-width:700px){
- .top{flex-direction:column;align-items:stretch}
- .top button{width:100%;text-align:start;border-radius:10px}
- .nav{flex-direction:column;overflow-x:visible;padding-bottom:0}
- .nav button{width:100%;text-align:start;border-radius:10px;padding:10px 14px}
+ #menuBtn:not([hidden]){display:inline-block}
+ #outBtn,#themeBtn{display:none!important}
+ .nav{position:fixed;top:0;bottom:0;right:0;width:78%;max-width:320px;flex-direction:column;overflow-y:auto;overflow-x:hidden;background:var(--card);z-index:50;padding:14px;margin:0;gap:8px;transform:translateX(100%);transition:transform .2s;box-shadow:-4px 0 18px rgba(0,0,0,.25)}
+ .nav.open{transform:none}
+ .nav button{width:100%;text-align:start;border-radius:10px;padding:11px 14px}
+ .nav .mo{display:block;margin-top:6px}
+ #navBg.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40}
 }
 </style>
 </head>
@@ -863,6 +867,13 @@ const FIREBASE_CONFIG = {
     else if (a === "x-mreply") { const m = MSG.inbox.find(x => x.id === b.dataset.id); if (m) { MD.to = m.from; MD.text = "رد: "; render(); window.scrollTo(0, 0); } }
     else if (a === "x-msend") { const to = byId(db.users, MD.to); if (!to) return toast("اختر الموظف"); if (!MD.text.trim()) return toast("اكتب الرسالة");
       try { await fs.collection("messages").add({from: CU.id, fromName: CU.name || CU.user, to: to.id, toName: to.name, text: MD.text.trim(), date: new Date().toLocaleString("ar-EG"), _t: Date.now(), read: false}); MD.text = ""; toast("تم الإرسال ✓"); render(); } catch(err){ toast("تعذّر الإرسال"); } } });
+  /* ===== القائمة الجانبية على الموبايل ===== */
+  $("outBtn").insertAdjacentHTML("beforebegin", '<button id="menuBtn" type="button" hidden>☰ القائمة</button>');
+  document.body.insertAdjacentHTML("beforeend", '<div id="navBg"></div>');
+  const navOpen = o => { $("nav").classList.toggle("open", o); $("navBg").classList.toggle("open", o); };
+  $("menuBtn").onclick = () => navOpen(!$("nav").classList.contains("open")); $("navBg").onclick = () => navOpen(false);
+  $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "navOut") { navOpen(false); auth.signOut(); } else if (b.id === "navTheme") $("themeBtn").click(); else navOpen(false); });
+  const _rn2 = render; render = function(){ _rn2(); $("menuBtn").hidden = !CU; if (CU) $("nav").insertAdjacentHTML("beforeend", '<button type="button" class="mo" id="navOut">🚪 خروج</button><button type="button" class="mo" id="navTheme">🌙 / ☀️</button>'); else navOpen(false); };
   render();
 })();
 </script>
