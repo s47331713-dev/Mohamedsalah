@@ -51,6 +51,12 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
  #print h1{font-size:18px;margin-bottom:2px}#print table{width:100%;border-collapse:collapse}#print th,#print td{border:1px solid #444;padding:4px 6px;color:#000;background:#fff}
  #print table{table-layout:auto;max-width:100%}#print td,#print th{white-space:normal!important;overflow-wrap:break-word;word-break:normal;font-size:11px;line-height:1.5;vertical-align:top}
 }
+@media (max-width:700px){
+ .top{flex-direction:column;align-items:stretch}
+ .top button{width:100%;text-align:start;border-radius:10px}
+ .nav{flex-direction:column;overflow-x:visible;padding-bottom:0}
+ .nav button{width:100%;text-align:start;border-radius:10px;padding:10px 14px}
+}
 </style>
 </head>
 <body>
@@ -146,8 +152,9 @@ const FIREBASE_CONFIG = {
     CU = Object.assign({id: u.uid}, s.data()); db = EMPTY(); db.users = [CU]; resetShadow();
     const waits = COLS.map(c => new Promise(res => unsubs.push(listen(c, res))));
     waits.push(new Promise(res => unsubs.push(fs.doc("meta/settings").onSnapshot(d => { if (d.exists) { db.set = Object.assign(EMPTY().set, d.data()); shadow.set = JSON.stringify(db.set); } res(); if (!d.metadata.hasPendingWrites) sched(); }, () => res()))));
-    if (CU.role === "admin") waits.push(new Promise(res => unsubs.push(fs.collection("users").onSnapshot(q => { db.users = q.docs.map(d => Object.assign({id: d.id}, d.data())); res(); sched(); }, () => res()))));
-    await Promise.all(waits); tab = "home"; render();
+    waits.push(new Promise(res => unsubs.push(fs.collection("users").onSnapshot(q => { db.users = q.docs.map(d => Object.assign({id: d.id}, d.data())); const me = db.users.find(x => x.id === CU.id); if (me) CU = Object.assign({id: CU.id}, me);
+      if (CU.role === "admin") q.docs.forEach(d => { const x = d.data(); if (!x.perms && x.role !== "admin") fs.doc("users/" + d.id).update({perms: TPL[x.role] || {}}).catch(() => {}); }); res(); sched(); }, () => res()))));
+    await Promise.all(waits); startMsgs(); tab = "home"; render();
   }
   auth.onAuthStateChanged(u => { unsubs.splice(0).forEach(f => f()); if (u) start(u); else { CU = null; db = EMPTY(); render(); } });
   window.addEventListener("beforeunload", e => { if (saveT) { e.preventDefault(); e.returnValue = ""; } });
@@ -540,7 +547,7 @@ const FIREBASE_CONFIG = {
   const lg = t => { db.log = db.log || []; db.log.push({id: uid(), t: Date.now(), u: CU ? CU.user : "—", a: t}); };
   P.log = () => `<div class="card"><h2>سجل النشاط (آخر 200 عملية)</h2>${tbl(["الوقت", "المستخدم", "العملية"], (db.log || []).slice(-200).reverse().map(x => [esc(new Date(x.t).toLocaleString("ar-EG")), esc(x.u), esc(x.a)]))}</div>`;
   const ROLES = {admin: ["مدير (كل الصلاحيات)", null], wh: ["المخازن والأصناف", ["items", "bom", "whs", "imp"]], prod: ["التصنيع", ["prod", "bom"]], sales: ["المبيعات", ["sales", "cust", "inq"]], pur: ["المشتريات", ["pur", "supp", "inq"]], rep: ["التقارير فقط", ["home", "inq", "rep"]], acc: ["الحسابات والخزينة", ["home", "cash", "cust", "supp", "inq", "rep"]]};
-  const okTab = t => !db.users.length || !!(CU && ROLES[CU.role] && (ROLES[CU.role][1] === null || ROLES[CU.role][1].includes(t)));
+  let okTab = t => !db.users.length || !!(CU && ROLES[CU.role] && (ROLES[CU.role][1] === null || ROLES[CU.role][1].includes(t)));
   function hp(p, salt){ const t = salt + "|" + p; let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 + c) >>> 0; } return a.toString(36) + b.toString(36) + t.length; }
   const loginHTML = () => `<div class="card" style="max-width:360px;margin:30px auto"><h2>تسجيل الدخول</h2><label>اسم المستخدم</label><input id="lu" autocomplete="username"><label>كلمة المرور</label><input id="lp" type="password" autocomplete="current-password"><div class="acts"><button class="btn main" data-act="login">دخول</button></div></div>`;
   P.users = () => `<div class="card"><h2><span>المستخدمون والصلاحيات</span><button class="btn main" data-act="nuser">+ مستخدم</button></h2>${tbl(["الاسم", "المستخدم", "الصلاحية", ""], db.users.map(u => [esc(u.name), esc(u.user), esc((ROLES[u.role] || ["—"])[0]), B("pwuser", u.id, "تغيير كلمة المرور") + B("duser", u.id, "حذف", "d")]))}
@@ -799,6 +806,63 @@ const FIREBASE_CONFIG = {
     const tbH = () => { let D = 0, C = 0; const rows = cs.filter(g).map(k => { const v = g(k); v > 0 ? D += v : C -= v; return [k, esc(accName(k)), v > 0 ? money(v) : "", v < 0 ? money(-v) : ""]; });
       return tbl(["الكود", "الحساب", "مدين", "دائن"], rows.concat([["", "<b>الإجمالي</b>", "<b>" + money(D) + "</b>", "<b>" + money(C) + "</b>"]])) + `<p>${Math.abs(D - C) < .01 ? "✅ الميزان متزن" : "⚠️ غير متزن"}</p>`; };
     const T = {tb: ["ميزان المراجعة", tbH], is: ["قائمة الدخل", isH], bs: ["الميزانية العمومية", bsH]}[AV]; if (T) printHTML(head(T[0] + " — حتى " + AD) + T[1]()); });
+  /* ===== صلاحيات تفصيلية + رسائل داخلية ===== */
+  const SECS = [["items", "الأصناف والوحدات"], ["whs", "أرصدة المخازن"], ["trf", "التحويلات بين المخازن"], ["inv", "الجرد والتسويات"], ["prod", "أوامر التصنيع والتركيبات"], ["sales", "المبيعات ومردوداتها"], ["pur", "المشتريات ومردوداتها"], ["cash", "الخزينة والمصروفات"], ["party", "العملاء والموردون (التحصيل والسداد)"], ["jv", "القيود اليومية"], ["fin", "التقارير المالية (ميزان المراجعة، قائمة الدخل، الميزانية)"]];
+  const TPL = {wh: {items: 2, whs: 2, trf: 2, inv: 2}, prod: {prod: 2, items: 1, whs: 1}, sales: {sales: 2, party: 1, items: 1}, pur: {pur: 2, party: 1, items: 1}, rep: {fin: 1, sales: 1, pur: 1, whs: 1, cash: 1, party: 1, items: 1, jv: 1, inv: 1, prod: 1}, acc: {cash: 2, party: 2, jv: 2, fin: 1, sales: 1, pur: 1}};
+  const lvlOf = (u, s) => !u ? 0 : u.role === "admin" ? 2 : (u.perms || TPL[u.role] || {})[s] || 0;
+  const canEd = n => n && (Array.isArray(n) ? n : [n]).some(s => lvlOf(CU, s) >= 2);
+  const TSEC = {sales: ["sales"], rs: ["sales"], pur: ["pur"], rp: ["pur"], cust: ["party"], supp: ["party"], items: ["items"], alerts: ["items"], imp: ["items"], bom: ["prod"], prod: ["prod"], whs: ["whs", "trf"], inv: ["inv"], cash: ["cash"], inq: ["sales", "pur", "party"], rep: ["fin"], acct: ["jv", "fin"]};
+  okTab = t => { if (!CU) return !db.users.length; if (CU.role === "admin" || t === "home" || t === "msgs") return true; const s = TSEC[t]; return !!s && s.some(x => lvlOf(CU, x) >= 1); };
+  const WS = {nitem: "items", eitem: "items", ditem: "items", nfin: "items", "x-batch": "items", "x-dbatch": "items", imfile: "items", imgo: "items", addbom: "prod", ebom: "prod", rmbom: "prod", saveprod: "prod", dprod: "prod", nwh: "whs", dwh: "whs", nopen: "whs", copen: "whs", ntr: "trf", dtr: "trf", "x-cnt": "inv", "x-dsv": "inv", nparty: "party", eparty: "party", dparty: "party", pay: "party", "x-cashpay": ["cash", "party"], nexp: "cash", dexp: "cash", "x-man": "jv", "x-dman": "jv", "x-nacc": "jv", "x-eacc": "jv"};
+  const needSec = a => WS[a] || (["save", "savep", "addline", "rmline", "ddoc", "x-rsv", "x-rad", "x-rdl", "x-rdel"].includes(a) ? (tab === "sales" || tab === "rs" ? "sales" : tab === "pur" || tab === "rp" ? "pur" : ["sales", "pur"]) : ["duser", "nuser", "pwuser", "backup", "restore", "wipe", "demo", "settings", "logo", "rmlogo"].includes(a) ? "__admin" : null);
+  const blocked = a => CU && CU.role !== "admin" && needSec(a) && !canEd(needSec(a));
+  $("main").addEventListener("click", async e => { const b = e.target.closest("[data-act]"); if (!b || !CU) return; const a = b.dataset.act;
+    if (blocked(a)) { e.stopImmediatePropagation(); e.preventDefault(); return toast("صلاحيتك «عرض فقط» في هذا القسم"); }
+    if (CU.role !== "admin") return;
+    if (a === "nuser") { e.stopImmediatePropagation(); const v = await permDialog(null); if (!v) return; const un = v.user.toLowerCase(); if (!/^[a-z0-9._-]+$/.test(un)) return toast("اسم المستخدم: حروف إنجليزية وأرقام فقط"); if (v.pass.length < 6) return toast("كلمة المرور 6 أحرف على الأقل");
+      try { const sec = firebase.apps.find(x => x.name === "sec") || firebase.initializeApp(FIREBASE_CONFIG, "sec"); const cr = await sec.auth().createUserWithEmailAndPassword(mail(un), v.pass); await sec.auth().signOut();
+        await fs.doc("users/" + cr.user.uid).set({name: v.name || un, user: un, role: "custom", perms: v.perms}); lg("إضافة مستخدم " + un); toast("تمت الإضافة ✓"); }
+      catch(err){ toast(err.code === "auth/email-already-in-use" ? "الاسم مستخدم سابقاً — اختر اسماً آخر" : "تعذّرت الإضافة: " + (err.code || "")); } }
+    else if (a === "x-uperm") { const u = byId(db.users, b.dataset.id); const v = await permDialog(u); if (!v) return; try { await fs.doc("users/" + u.id).update({perms: v.perms, role: "custom"}); toast("تم حفظ الصلاحيات ✓"); } catch(err){ toast("تعذّر الحفظ"); } } }, true);
+  $("main").addEventListener("change", e => { const t = e.target; if (CU && CU.role !== "admin" && ((t.classList.contains("xl") || t.classList.contains("xw")) ? !canEd("items") : t.id === "ik" ? !canEd("inv") : false)) { e.stopImmediatePropagation(); toast("صلاحيتك «عرض فقط» في هذا القسم"); render(); } }, true);
+  function permDialog(u){ return new Promise(res => { let d = $("pdlg"); if (!d) { d = document.createElement("dialog"); d.id = "pdlg"; d.style.cssText = "max-height:88vh;overflow:auto;max-width:94vw"; document.body.appendChild(d); }
+    const nw = !u, cur = u ? (u.perms || TPL[u.role] || {}) : {}, cb = (s, l) => d.querySelector(`[data-s="${s}"][data-l="${l}"]`);
+    d.innerHTML = `<form method="dialog"><h3>${nw ? "مستخدم جديد" : "صلاحيات " + esc(u.name)}</h3>${nw ? '<label>الاسم</label><input id="pn"><label>اسم المستخدم (إنجليزي)</label><input id="pu"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="pp" type="password">' : ""}
+      <label>قالب جاهز</label><select id="ptpl"><option value="">— تخصيص —</option>${Object.keys(TPL).map(k => `<option value="${k}">${esc(ROLES[k][0])}</option>`).join("")}</select>
+      <div class="tw"><table><thead><tr><th>القسم</th><th>عرض فقط</th><th>إضافة وتعديل</th></tr></thead><tbody>${SECS.map(s => `<tr><td>${s[1]}</td><td><input type="checkbox" data-s="${s[0]}" data-l="1" ${cur[s[0]] >= 1 ? "checked" : ""}></td><td><input type="checkbox" data-s="${s[0]}" data-l="2" ${cur[s[0]] >= 2 ? "checked" : ""}></td></tr>`).join("")}</tbody></table></div>
+      <div class="acts"><button value="ok" class="btn main">حفظ</button><button value="" class="btn">إلغاء</button></div></form>`;
+    d.returnValue = ""; d.onchange = e => { const t = e.target, s = t.dataset.s;
+      if (s) { if (t.dataset.l === "2" && t.checked) cb(s, 1).checked = true; if (t.dataset.l === "1" && !t.checked) cb(s, 2).checked = false; }
+      else if (t.id === "ptpl" && t.value) SECS.forEach(x => { const p = TPL[t.value][x[0]] || 0; cb(x[0], 1).checked = p >= 1; cb(x[0], 2).checked = p >= 2; }); };
+    d.onclose = () => { if (d.returnValue !== "ok") return res(null); const perms = {}; SECS.forEach(x => perms[x[0]] = cb(x[0], 2).checked ? 2 : cb(x[0], 1).checked ? 1 : 0);
+      res({name: nw ? $("pn").value.trim() : u.name, user: nw ? $("pu").value.trim() : u.user, pass: nw ? $("pp").value : "", perms}); };
+    d.showModal(); }); }
+  P.users = () => `<div class="card"><h2><span>المستخدمون والصلاحيات</span><button class="btn main" data-act="nuser">+ مستخدم</button></h2>${tbl(["الاسم", "المستخدم", "الصلاحية", ""], db.users.map(u => [esc(u.name), esc(u.user), u.role === "admin" ? "مدير (كل الصلاحيات)" : u.role === "custom" || u.perms ? "مخصصة" : esc((ROLES[u.role] || ["—"])[0]), (u.role === "admin" ? "" : B("x-uperm", u.id, "✏️ الصلاحيات") + " ") + B("pwuser", u.id, "تغيير كلمة المرور") + B("duser", u.id, "حذف", "d")]))}
+    <p class="muted" style="margin-top:8px">لكل موظف حدد لكل قسم: «عرض فقط» (يشوف ولا يعدّل) أو «إضافة وتعديل». الأقسام غير المحددة تختفي من قائمته. الحذف للمدير فقط.</p></div>`;
+  /* تقييد شاشة القيود / التقارير المالية */
+  const _a3 = P.acct; P.acct = () => { const okv = v => CU.role === "admin" || lvlOf(CU, ["je", "man", "coa"].includes(v) ? "jv" : "fin") >= 1; if (!okv(AV)) AV = ["je", "man", "coa", "tb", "is", "bs", "rc"].find(okv) || AV;
+    return _a3().replace(/<button class="btn[^"]*" data-act="x-av" data-id="(\w+)">[^<]*<\/button>/g, (m, v) => okv(v) ? m : ""); };
+  /* إخفاء أزرار الكتابة لمن لديه عرض فقط + زر الرسائل */
+  const MSG = {inbox: [], sent: []}, MD = {to: "", text: ""};
+  $("outBtn").insertAdjacentHTML("beforebegin", '<button type="button" id="msgBtn" class="btn" hidden style="position:relative">💬 الرسائل <span id="msgCnt" style="display:none;background:#e53935;color:#fff;border-radius:10px;padding:0 6px;font-size:12px;margin-inline-start:4px"></span></button>');
+  $("msgBtn").onclick = () => go("msgs");
+  const unread = () => MSG.inbox.filter(m => !m.read).length;
+  const _rn = render; render = function(){ _rn(); $("msgBtn").hidden = !CU; const n = unread(); $("msgCnt").style.display = n ? "inline" : "none"; $("msgCnt").textContent = n;
+    if (CU && CU.role !== "admin") $("main").querySelectorAll("[data-act]").forEach(el => { if (blocked(el.dataset.act)) el.style.display = "none"; }); };
+  function startMsgs(){ const uid = CU.id; MSG.inbox = []; MSG.sent = []; let f = true; const mp = s => s.docs.map(d => Object.assign({id: d.id}, d.data())).sort((a, b) => b._t - a._t);
+    unsubs.push(fs.collection("messages").where("to", "==", uid).onSnapshot(s => { MSG.inbox = mp(s); if (!f) s.docChanges().forEach(c => { if (c.type === "added" && !c.doc.metadata.hasPendingWrites) toast("💬 رسالة جديدة من " + c.doc.data().fromName); }); f = false; sched(); }, () => {}));
+    unsubs.push(fs.collection("messages").where("from", "==", uid).onSnapshot(s => { MSG.sent = mp(s); sched(); }, () => {})); }
+  P.msgs = () => { const ms = MSG.inbox.filter(m => !m.read); ms.forEach(m => { m.read = true; fs.doc("messages/" + m.id).update({read: true}).catch(() => {}); });
+    const us = db.users.filter(u => u.id !== CU.id), box = (m, mine) => `<div class="card" style="${!mine && ms.includes(m) ? "border:2px solid #e53935" : ""}"><b>${mine ? "إلى: " + esc(m.toName) : "من: " + esc(m.fromName)}</b> <span class="muted">${esc(m.date)}</span>${mine ? (m.read ? " ✓✓ قُرئت" : " ✓ أُرسلت") : ""}<p>${esc(m.text)}</p>${mine ? "" : B("x-mreply", m.id, "↩️ رد")}</div>`;
+    return `<div class="card"><h2>💬 الرسائل</h2><label>إلى</label><select id="mto"><option value="">— اختر موظفاً —</option>${us.map(u => `<option value="${u.id}" ${u.id === MD.to ? "selected" : ""}>${esc(u.name)}</option>`).join("")}</select>
+      <label>الرسالة</label><textarea id="mt" rows="3" style="width:100%">${esc(MD.text)}</textarea><div class="acts"><button class="btn" data-act="x-mtpl">قالب: تم إرسال صنف</button> <button class="btn main" data-act="x-msend">إرسال</button></div></div>
+      <div class="card"><h2>الوارد</h2>${MSG.inbox.length ? "" : '<p class="muted">لا توجد رسائل</p>'}</div>${MSG.inbox.map(m => box(m, false)).join("")}<div class="card"><h2>المرسل</h2>${MSG.sent.length ? "" : '<p class="muted">لا توجد رسائل</p>'}</div>${MSG.sent.map(m => box(m, true)).join("")}`; };
+  $("main").addEventListener("input", e => { if (e.target.id === "mt") MD.text = e.target.value; }); $("main").addEventListener("change", e => { if (e.target.id === "mto") MD.to = e.target.value; });
+  $("main").addEventListener("click", async e => { const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act;
+    if (a === "x-mtpl") { MD.text = "تم إرسال صنف [الصنف] بكمية [الكمية] إلى مخزنك"; render(); }
+    else if (a === "x-mreply") { const m = MSG.inbox.find(x => x.id === b.dataset.id); if (m) { MD.to = m.from; MD.text = "رد: "; render(); window.scrollTo(0, 0); } }
+    else if (a === "x-msend") { const to = byId(db.users, MD.to); if (!to) return toast("اختر الموظف"); if (!MD.text.trim()) return toast("اكتب الرسالة");
+      try { await fs.collection("messages").add({from: CU.id, fromName: CU.name || CU.user, to: to.id, toName: to.name, text: MD.text.trim(), date: new Date().toLocaleString("ar-EG"), _t: Date.now(), read: false}); MD.text = ""; toast("تم الإرسال ✓"); render(); } catch(err){ toast("تعذّر الإرسال"); } } });
   render();
 })();
 </script>
