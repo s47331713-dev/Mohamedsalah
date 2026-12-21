@@ -261,7 +261,7 @@ const FIREBASE_CONFIG = {
     if (!(x.q > 0)) return toast("اكتب الكمية"); if (!x.lines.length) return toast("أضف وصفة للمنتج أولاً"); if (!d.wid || !d.fwid) return toast("اختر المخزنين");
     const low = x.lines.filter(l => l.qty > stock(l.iid, d.wid)); if (low.length && !window.confirm("رصيد غير كافٍ لـ: " + low.map(l => byId(db.items, l.iid).name).join("، ") + ". متابعة؟")) return;
     const rec = {id: uid(), no: db.set.nextProd++, date: d.date || today(), pid: d.pid, qty: x.q, wid: d.wid, fwid: d.fwid, lines: x.lines, extra: x.ex, cost: x.cost, unit: x.unit};
-    rec.by = CU ? CU.user : ""; db.prod.push(rec); lg("أمر تصنيع #" + rec.no + " — " + num(rec.qty) + " " + x.p.name + " — تكلفة " + num(rec.cost)); db.set.defRaw = d.wid; db.set.defFin = d.fwid; save(); D.prod = null; render(); toast("تم أمر التصنيع #" + rec.no + " — تكلفة الوحدة " + num(rec.unit));
+    rec.by = CU ? CU.user : ""; if (d.exp) rec.exp = d.exp; db.prod.push(rec); lg("أمر تصنيع #" + rec.no + " — " + num(rec.qty) + " " + x.p.name + " — تكلفة " + num(rec.cost)); db.set.defRaw = d.wid; db.set.defFin = d.fwid; save(); D.prod = null; render(); toast("تم أمر التصنيع #" + rec.no + " — تكلفة الوحدة " + num(rec.unit));
   }
   const cell = c => typeof c === "number" ? money(c) : esc(c);
   const tbl = (h, rows) => `<div class="tw"><table><thead><tr>${h.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.length ? rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${h.length}" class="empty">لا توجد بيانات</td></tr>`}</tbody></table></div>`;
@@ -373,7 +373,7 @@ const FIREBASE_CONFIG = {
       <div><label>الكمية المنتجة</label><input type="number" step="any" inputmode="decimal" data-f="qty" value="${esc(d.qty)}"></div><div><label>التاريخ</label><input type="date" data-f="date" value="${esc(d.date)}"></div>
       <div><label>تُصرف الخامات من مخزن</label><select data-f="wid">${whOpts(d.wid)}</select></div><div><label>يُضاف المنتج التام إلى مخزن</label><select data-f="fwid">${whOpts(d.fwid)}</select></div>
       <div><label>مصاريف إضافية (عمالة/كهرباء…)</label><input type="number" step="any" inputmode="decimal" data-f="extra" value="${esc(d.extra)}"></div></div>
-      <div id="pv" class="tw" style="margin-top:10px">${pv()}</div><div class="acts"><button class="btn main" data-act="saveprod">حفظ أمر التصنيع</button></div></div>
+      <label>تاريخ انتهاء الصلاحية (اختياري)</label><input type="date" data-f="exp" value="${esc(d.exp || "")}"><div id="pv" class="tw" style="margin-top:10px">${pv()}</div><div class="acts"><button class="btn main" data-act="saveprod">حفظ أمر التصنيع</button></div></div>
       <div class="card"><h2>آخر أوامر التصنيع</h2>${tbl(["رقم", "التاريخ", "المنتج", "الكمية", "تكلفة الوحدة", "إجمالي التكلفة", ""], list)}${dsBar("prodAll")}</div>`;
     },
     inq(){
@@ -471,9 +471,9 @@ const FIREBASE_CONFIG = {
     else if (a === "dwh") { const used = ["opens", "purchases", "sales", "transfers", "prod"].some(n => db[n].some(x => [x.wid, x.from, x.to, x.fwid].includes(id))); if (used) return toast("المخزن عليه حركات، لا يمكن حذفه"); if (window.confirm("حذف المخزن؟")) { db.whs = db.whs.filter(x => x.id !== id); save(); render(); } }
     else if (a === "ntr" || a === "nopen") {
       const op = a === "nopen", wo = db.whs.map(w => [w.id, w.name]);
-      const v = await ask(op ? "رصيد افتتاحي لصنف" : "تحويل بين المخازن", [{k: "iid", label: "الصنف", options: db.items.map(i => [i.id, i.name + " (" + i.unit + ")"])}].concat(op ? [{k: "to", label: "المخزن", options: wo}, {k: "qty", label: "الكمية", type: "number"}, {k: "price", label: "سعر الوحدة", type: "number"}] : [{k: "from", label: "من مخزن", options: wo}, {k: "to", label: "إلى مخزن", options: wo}, {k: "qty", label: "الكمية", type: "number"}]).concat([{k: "date", label: "التاريخ", type: "date", value: today()}]));
+      const v = await ask(op ? "رصيد افتتاحي لصنف" : "تحويل بين المخازن", [{k: "iid", label: "الصنف", options: db.items.map(i => [i.id, i.name + " (" + i.unit + ")"])}].concat(op ? [{k: "to", label: "المخزن", options: wo}, {k: "qty", label: "الكمية", type: "number"}, {k: "price", label: "سعر الوحدة", type: "number"}, {k: "exp", label: "تاريخ انتهاء الصلاحية (اختياري)", type: "date"}] : [{k: "from", label: "من مخزن", options: wo}, {k: "to", label: "إلى مخزن", options: wo}, {k: "qty", label: "الكمية", type: "number"}]).concat([{k: "date", label: "التاريخ", type: "date", value: today()}]));
       if (!v) return; const q = r2(v.qty); if (!v.iid || !(q > 0) || !v.to) return toast("أكمل البيانات (أضف مخزناً وصنفاً أولاً)");
-      if (op) { db.opens.push({id: uid(), date: v.date || today(), iid: v.iid, wid: v.to, qty: q, price: r2(v.price)}); lg("رصيد افتتاحي " + num(q) + " في " + whName(v.to)); }
+      if (op) { db.opens.push({id: uid(), date: v.date || today(), iid: v.iid, wid: v.to, qty: q, price: r2(v.price)}); if (v.exp) { const it0 = byId(db.items, v.iid); (it0.batches = it0.batches || []).push({q, pd: "", exp: v.exp, rd: v.date || today(), wid: v.to, ref: "رصيد افتتاحي"}); } lg("رصيد افتتاحي " + num(q) + " في " + whName(v.to)); }
       else { if (v.from === v.to) return toast("اختر مخزنين مختلفين"); if (q > stock(v.iid, v.from) && !window.confirm("الكمية أكبر من رصيد المخزن المحوَّل منه. متابعة؟")) return; db.transfers.push({id: uid(), date: v.date || today(), iid: v.iid, from: v.from, to: v.to, qty: q}); lg("تحويل " + num(q) + " من " + whName(v.from) + " إلى " + whName(v.to)); }
       save(); render(); toast("تم التسجيل ✓");
     }
@@ -517,7 +517,7 @@ const FIREBASE_CONFIG = {
     if (db.whs.length && !d.wid) return toast("اختر المخزن"); if (!isS && !pid) return toast("اختر المورد"); if (isS && !pid && paid < total) return toast("البيع الآجل يحتاج عميلاً مسجلاً");
     if (isS) { const need = {}; lines.forEach(l => need[l.iid] = (need[l.iid] || 0) + l.qty); const low = Object.keys(need).filter(i => need[i] > stock(i, d.wid || "")); if (low.length && !window.confirm("الكمية أكبر من رصيد المخزن لـ: " + low.map(i => byId(db.items, i).name).join("، ") + ". متابعة؟")) return; }
     const rec = {id: uid(), no: isS ? db.set.nextSale++ : db.set.nextPur++, date: d.date || today(), pid, lines, total, paid, sub: r2(lines.reduce((a, l) => a + l.qty * l.price, 0)), by: CU ? CU.user : "", tax: +d.tax || 0, wht: +d.wht || 0, note: d.note || "", wid: d.wid || ""}; db.set[isS ? "defFin" : "defWh"] = d.wid || "";
-    if (!isS) lines.forEach(l => { if (l.exp) { const it = byId(db.items, l.iid); (it.batches = it.batches || []).push({q: l.qty, pd: l.pd || "", exp: l.exp, ref: "فاتورة شراء #" + rec.no, pur: rec.id}); } }); (isS ? db.sales : db.purchases).push(rec); lg((isS ? "فاتورة بيع #" : "فاتورة مشتريات #") + rec.no + " — الصافي " + num(rec.total)); save(); D[m] = null; render(); toast("تم حفظ الفاتورة #" + rec.no + " ✓"); if (pr) printInvoice(m, rec);
+    if (!isS) lines.forEach(l => { if (l.exp) { const it = byId(db.items, l.iid); (it.batches = it.batches || []).push({q: l.qty, pd: l.pd || "", exp: l.exp, rd: rec.date, wid: rec.wid, ref: "فاتورة شراء #" + rec.no, pur: rec.id}); } }); (isS ? db.sales : db.purchases).push(rec); lg((isS ? "فاتورة بيع #" : "فاتورة مشتريات #") + rec.no + " — الصافي " + num(rec.total)); save(); D[m] = null; render(); toast("تم حفظ الفاتورة #" + rec.no + " ✓"); if (pr) printInvoice(m, rec);
   }
   /* ---------- التركيبات / الاستيراد / المستخدمون ---------- */
   P.bom = function(){
@@ -638,7 +638,7 @@ const FIREBASE_CONFIG = {
     return `<div class="card"><h2>الجرد</h2><label>المخزن</label><select id="iw">${db.whs.map(x => `<option value="${x.id}" ${x.id === w ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
     ${tbl(["الصنف", "الدفتري", "الفعلي", "الفرق", "قيمة الفرق"], db.items.filter(i => invOk(i, w)).map(i => [esc(i.name), num(mv(i.id, w)), `<input class="cnt" data-id="${i.id}" type="number" step="any" style="width:90px">`, `<span id="df${i.id}"></span>`, `<span id="dv${i.id}"></span>`]))}
     <div class="acts"><button class="btn main" data-act="x-cnt">اعتماد الجرد وتسجيل الفروق</button></div><p class="muted">اترك الخانة فارغة للأصناف اللي ما جردتهاش. العجز والزيادة تتسجل كتسوية وقيدها تلقائي.</p></div>`; };
-  const bannerHome = () => { const l = db.items.filter(i => lim(i)), x = expiring(); return (l.length || x.length) ? `<div class="card warn"><b>⚠️ تنبيهات:</b> ${l.map(i => lim(i) === 2 ? "🔴 اشترِ " + esc(i.name) : "🟠 " + esc(i.name) + " قارب حد الطلب").join(" • ")} ${x.map(y => "⏳ " + esc(y[0]) + (y[3] < 0 ? " انتهت" : " بعد " + y[3] + " يوم")).join(" • ")}</div>` : ""; };
+  const bannerHome = () => { const l = db.items.filter(i => lim(i)), x = []; return (l.length || x.length) ? `<div class="card warn"><b>⚠️ تنبيهات:</b> ${l.map(i => lim(i) === 2 ? "🔴 اشترِ " + esc(i.name) : "🟠 " + esc(i.name) + " قارب حد الطلب").join(" • ")} ${x.map(y => "⏳ " + esc(y[0]) + (y[3] < 0 ? " انتهت" : " بعد " + y[3] + " يوم")).join(" • ")}</div>` : ""; };
   if (P.home) { const h0 = P.home; P.home = (...a) => bannerHome() + h0(...a); }
   TABS.splice(TABS.findIndex(t => t[0] === "whs") + 1, 0, ["alerts", "حدود الطلب والصلاحية"], ["inv", "الجرد"], ["acct", "القيود والميزانية"]);
   [["wh", ["alerts", "inv"]], ["acc", ["alerts", "acct"]], ["rep", ["alerts", "acct"]], ["prod", ["alerts"]]].forEach(x => ROLES[x[0]][1].push(...x[1]));
@@ -874,6 +874,29 @@ const FIREBASE_CONFIG = {
   $("menuBtn").onclick = () => navOpen(!$("nav").classList.contains("open")); $("navBg").onclick = () => navOpen(false);
   $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "navOut") { navOpen(false); auth.signOut(); } else if (b.id === "navTheme") $("themeBtn").click(); else navOpen(false); });
   const _rn2 = render; render = function(){ _rn2(); $("menuBtn").hidden = !CU; if (CU) $("nav").insertAdjacentHTML("beforeend", '<button type="button" class="mo" id="navOut">🚪 خروج</button><button type="button" class="mo" id="navTheme">🌙 / ☀️</button>'); else navOpen(false); };
+  /* ===== صلاحية الأصناف ===== */
+  function batchList(){ const out = [];
+    db.items.forEach(it => { const ent = [];
+      (it.batches || []).forEach(b => { if (b.pur && !db.purchases.some(p => p.id === b.pur)) return; ent.push({q: +b.q || 0, exp: b.exp, wid: b.wid || "", rd: b.rd || b.pd || "", ref: b.ref || "دفعة"}); });
+      db.prod.filter(p => p.pid === it.id).forEach(p => { const x = p.exp || (+it.life > 0 ? addD(p.date, +it.life) : ""); if (x) ent.push({q: p.qty, exp: x, wid: p.fwid, rd: p.date, ref: "أمر تصنيع #" + p.no}); });
+      if (!ent.length) return; ent.sort((a, b) => a.rd < b.rd ? -1 : a.rd > b.rd ? 1 : 0); let left = stock(it.id);
+      for (let i = ent.length - 1; i >= 0 && left > 0; i--) { const e = ent[i], q = Math.min(e.q || left, left); left = r2(left - q);
+        out.push({iid: it.id, name: it.name, unit: it.unit || "", wid: e.wid, q, exp: e.exp, days: Math.round((Date.parse(e.exp) - Date.parse(today())) / 864e5), ref: e.ref}); } });
+    return out.sort((a, b) => a.days - b.days); }
+  expiring = () => { const wd = +db.set.warnDays || 30; return batchList().filter(x => x.days <= wd).map(x => [x.name, x.ref + " — كمية " + num(x.q), x.exp, x.days]); };
+  let EF = "all";
+  const wnm = w => w ? whName(w) : "—";
+  P.exp = () => { const wd = +db.set.warnDays || 30, L = batchList(), soon = L.filter(x => x.days >= 0 && x.days <= wd), ex = L.filter(x => x.days < 0), F = EF === "soon" ? soon : EF === "exp" ? ex : L;
+    return `<div class="card"><h2>📅 صلاحية الأصناف</h2><div class="acts">${[["all", "الكل (" + L.length + ")"], ["soon", "قاربت على الانتهاء (" + soon.length + ")"], ["exp", "منتهية الصلاحية (" + ex.length + ")"]].map(f => `<button class="btn ${EF === f[0] ? "main" : ""}" data-act="x-ef" data-id="${f[0]}">${f[1]}</button>`).join("")}</div>
+      <label>التنبيه المسبق قبل الانتهاء بـ (يوم)</label><input class="xw" type="number" value="${wd}" style="width:90px">
+      ${tbl(["الصنف", "المخزن", "الكمية", "تاريخ الانتهاء", "الأيام المتبقية", "المصدر"], F.map(x => [esc(x.name), esc(wnm(x.wid)), num(x.q) + " " + esc(x.unit), x.exp, x.days < 0 ? `<b style="color:#c0392b">منتهية منذ ${-x.days} يوم</b>` : x.days <= wd ? `<b style="color:#e67e22">${x.days}</b>` : x.days, esc(x.ref)]))}
+      <p class="muted">الكمية تقديرية: بتتحسب من الرصيد الحالي للصنف على افتراض صرف الأقدم أولاً. التواريخ بتتسجل من فاتورة الشراء، وأمر التصنيع، والرصيد الافتتاحي، وزر «+ صلاحية» في «حدود الطلب والصلاحية».</p></div>`; };
+  TABS.splice(TABS.findIndex(t => t[0] === "alerts") + 1, 0, ["exp", "📅 صلاحية الأصناف"]); TSEC.exp = ["items", "whs", "inv"];
+  const _h3 = P.home; P.home = (...a) => { let c = ""; if (CU && (CU.role === "admin" || ["whs", "items", "inv"].some(s => lvlOf(CU, s) >= 1))) { const wd = +db.set.warnDays || 30, L = batchList(), soon = L.filter(x => x.days >= 0 && x.days <= wd), ex = L.filter(x => x.days < 0);
+      if (L.length) c = `<div class="card"><h2>📅 الصلاحية</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="stat"><span>قاربت على الانتهاء</span><b>${soon.length}</b></div><div class="stat"><span>منتهية الصلاحية</span><b>${ex.length}</b></div></div>
+        ${ex.concat(soon).slice(0, 8).map(x => `<div style="margin-top:6px">${x.days < 0 ? "🔴" : "🟠"} <b>${esc(x.name)}</b> — ${num(x.q)} ${esc(x.unit)} — ${x.days < 0 ? "منتهية منذ " + (-x.days) + " يوم" : "تنتهي بعد " + x.days + " يوم"} (${esc(wnm(x.wid))})</div>`).join("")}
+        <div class="acts" style="margin-top:8px"><button class="btn" data-act="x-gexp">عرض كل الصلاحيات</button></div></div>`; } return c + _h3(...a); };
+  $("main").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (!b) return; if (b.dataset.act === "x-ef") { EF = b.dataset.id; render(); } else if (b.dataset.act === "x-gexp") go("exp"); });
   render();
 })();
 </script>
