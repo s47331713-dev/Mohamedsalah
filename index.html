@@ -119,7 +119,7 @@ const FIREBASE_CONFIG = {
   /* ---------- التخزين: Firebase Firestore (مزامنة بين كل الأجهزة) ---------- */
   firebase.initializeApp(FIREBASE_CONFIG);
   const auth = firebase.auth(), fs = firebase.firestore();
-  const COLS = ["returns", "stocktakes", "accounts", "entries", "items", "whs", "transfers", "prod", "opens", "customers", "suppliers", "sales", "purchases", "payments", "expenses", "log"];
+  const COLS = ["supplyorders", "returns", "stocktakes", "accounts", "entries", "items", "whs", "transfers", "prod", "opens", "customers", "suppliers", "sales", "purchases", "payments", "expenses", "log"];
   let shadow = {}, saveT = null, queue = [], unsubs = [], renderT = null, seq = 0;
   const resetShadow = () => { shadow = {set: ""}; COLS.forEach(c => shadow[c] = {}); };
   resetShadow();
@@ -237,13 +237,17 @@ const FIREBASE_CONFIG = {
       return {title: (isS ? "استعلام فواتير المبيعات" : "استعلام فواتير المشتريات") + (Q.tax === "tax" ? " — الضريبية فقط" : " — كل الفواتير"), h: ["الرقم", "التاريخ", isS ? "العميل" : "المورد", "قبل الضريبة", "الضريبة", "خصم أرباح", "الصافي", "المدفوع", "المتبقي"],
         rows: a.filter(d => inR(d.date, R.from, R.to) && (!Q.pid || d.pid === Q.pid) && (Q.tax !== "tax" || d.tax > 0)).map(d => [String(d.no), d.date, pname(isS ? "c" : "s", d.pid), sb(d), r2(sb(d) * (d.tax || 0) / 100), r2(sb(d) * (d.wht || 0) / 100), d.total, d.paid, r2(d.total - d.paid)]), sum: true, sumFrom: 3}; },
     stmt(){ const isC = S.kind === "c", p = byId(isC ? db.customers : db.suppliers, S.id); if (!p) return {title: "", h: [], rows: []};
-      const ev = []; (isC ? db.sales : db.purchases).forEach(d => { if (d.pid !== S.id) return; ev.push([d.date, (isC ? "فاتورة بيع رقم " : "فاتورة مشتريات رقم ") + d.no + ((d.tax > 0 || d.wht > 0) ? " (فاتورة ضريبية)" : " (غير ضريبية)") + (d.note ? " — ملاحظة: " + d.note : "") + " — الأصناف: " + d.lines.map(l => ((byId(db.items, l.iid) || {}).name || "—") + " " + num(l.qty) + "×" + money(l.price)).join("، "), d.total, 0]); if (d.paid) ev.push([d.date, "مدفوع بالفاتورة " + d.no + (d.note ? " — " + d.note : ""), 0, d.paid]); });
+      const ev = []; (isC ? db.sales : db.purchases).forEach(d => { if (d.pid !== S.id) return; ev.push([d.date, (isC ? "فاتورة بيع رقم " : "فاتورة مشتريات رقم ") + d.no + ((d.tax > 0 || d.wht > 0) ? " (فاتورة ضريبية)" : " (غير ضريبية)") + (d.note ? " — ملاحظة: " + d.note : ""), d.total, 0]); if (d.paid) ev.push([d.date, "مدفوع بالفاتورة " + d.no + (d.note ? " — " + d.note : ""), 0, d.paid]); });
       db.payments.forEach(x => { if (x.type === S.kind && x.pid === S.id) ev.push([x.date, (isC ? "تحصيل" : "سداد") + (x.note ? " — ملاحظة: " + x.note : ""), 0, x.amount]); });
       db.payments.forEach(x => { if (x.type === S.kind + "r" && x.pid === S.id) ev.push([x.date, (isC ? "رد نقدية للعميل" : "استلام نقدية مرتدة من المورد") + (x.note ? " — ملاحظة: " + x.note : ""), x.amount, 0]); });
-      (db.returns || []).forEach(r => { if (r.type === (isC ? "s" : "p") && r.pid === S.id) ev.push([r.date, (isC ? "مردود مبيعات رقم " : "مردود مشتريات رقم ") + r.no + (r.note ? " — ملاحظة: " + r.note : "") + " — الأصناف: " + r.lines.map(l => rline(l) + " " + num(l.qty) + "×" + money(l.price)).join("، "), 0, r.total]); });
+      (db.returns || []).forEach(r => { if (r.type === (isC ? "s" : "p") && r.pid === S.id) ev.push([r.date, (isC ? "مردود مبيعات رقم " : "مردود مشتريات رقم ") + r.no + (r.note ? " — ملاحظة: " + r.note : ""), 0, r.total]); });
       ev.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0); let b = +p.open || 0; ev.forEach(e => { if (S.from && e[0] < S.from) b += e[2] - e[3]; });
       const rows = [[S.from || "—", "رصيد سابق", 0, 0, r2(b)]]; ev.forEach(e => { if (!inR(e[0], S.from, S.to)) return; b += e[2] - e[3]; rows.push([e[0], e[1], e[2], e[3], r2(b)]); });
-      return {title: "كشف حساب " + (isC ? "العميل: " : "المورد: ") + p.name + (p.note ? " — ملاحظة: " + p.note : ""), h: ["التاريخ", "البيان", "مستحق", "مدفوع", "الرصيد"], rows: rows}; }
+      const ttl = "كشف حساب " + (isC ? "العميل: " : "المورد: ") + p.name + (p.note ? " — ملاحظة: " + p.note : ""), bl = v => money(Math.abs(v)) + " " + ((isC ? v >= 0 : v < 0) ? "مدين" : "دائن");
+      if (S.view === "items") { const ir = [], sg = []; (isC ? db.sales : db.purchases).forEach(d => { if (d.pid === S.id && inR(d.date, S.from, S.to)) d.lines.forEach(l => { ir.push([d.date, (isC ? "فاتورة بيع رقم " : "فاتورة مشتريات رقم ") + d.no, (byId(db.items, l.iid) || {}).name || "—", num(l.qty), money(l.price), money(r2(l.qty * l.price))]); sg.push(l.qty * l.price); }); });
+        (db.returns || []).forEach(r => { if (r.type === (isC ? "s" : "p") && r.pid === S.id && inR(r.date, S.from, S.to)) r.lines.forEach(l => { ir.push([r.date, (isC ? "مردود مبيعات رقم " : "مردود مشتريات رقم ") + r.no, rline(l), num(l.qty), money(l.price), money(r2(l.qty * l.price))]); sg.push(-l.qty * l.price); }); });
+        const o = ir.map((x, i) => [x, sg[i]]).sort((a, b) => a[0][0] < b[0][0] ? -1 : a[0][0] > b[0][0] ? 1 : 0); return {title: ttl, h: ["التاريخ", "نوع الحركة", "الصنف", "الكمية", "سعر الوحدة", "الإجمالي"], rows: o.map(x => x[0]).concat([["", "الإجمالي (بعد المردودات)", "", "", "", money(r2(sg.reduce((a, v) => a + v, 0)))]])}; }
+      return {title: ttl, h: ["التاريخ", "رقم / نوع الحركة", "مدين", "دائن", "الرصيد التراكمي"], rows: rows.map(r => isC ? [r[0], r[1], r[2], r[3], bl(r[4])] : [r[0], r[1], r[3], r[2], bl(r[4])])}; }
   };
   function taxDS(m, t, who, k){ const a = m === "sales" ? db.sales : db.purchases;
     return {title: t, h: ["الرقم", "التاريخ", who, "قبل الضريبة", "الضريبة", "خصم أرباح", "الصافي"], rows: a.filter(d => d.tax > 0 && inR(d.date, R.from, R.to)).map(d => [String(d.no), d.date, pname(k, d.pid), d.sub, r2(d.sub * d.tax / 100), r2(d.sub * (d.wht || 0) / 100), d.total]), sum: true, sumFrom: 3}; }
@@ -448,7 +452,7 @@ const FIREBASE_CONFIG = {
     else if (a === "ditem") { const used = db.sales.concat(db.purchases).some(d => d.lines.some(l => l.iid === id)) || db.prod.some(p => p.pid === id || p.lines.some(l => l.iid === id)) || db.opens.some(o => o.iid === id) || db.transfers.some(t => t.iid === id) || db.items.some(i => (i.bom || []).some(b => b.iid === id)); if (used) return toast("الصنف مستخدم في فواتير، لا يمكن حذفه"); if (window.confirm("حذف الصنف؟")) { db.items = db.items.filter(x => x.id !== id); save(); render(); } }
     else if (a === "nparty" || a === "eparty") {
       const arr = k === "c" ? db.customers : db.suppliers, p = a === "eparty" ? byId(arr, id) : null;
-      const v = await ask(p ? "تعديل" : (k === "c" ? "عميل جديد" : "مورد جديد"), [{k: "name", label: "الاسم", value: p ? p.name : ""}, {k: "phone", label: "الهاتف", value: p ? p.phone : ""}, {k: "note", label: "ملاحظات (تظهر عند اختيار الحساب)", value: p ? p.note : ""}, {k: "open", label: k === "c" ? "رصيد سابق (مديونية العميل لنا)" : "رصيد سابق (مستحق للمورد علينا)", type: "number", value: p ? p.open : 0}]);
+      const v = await ask(p ? "تعديل" : (k === "c" ? "عميل جديد" : "مورد جديد"), [{k: "name", label: "الاسم", value: p ? p.name : ""}, {k: "phone", label: "الهاتف", value: p ? p.phone : ""}, {k: "note", label: "ملاحظات (تظهر عند اختيار الحساب)", value: p ? p.note : ""}, {k: "open", label: k === "c" ? "رصيد سابق (موجب = العميل مدين لنا، سالب = للعميل رصيد دائن عندنا)" : "رصيد سابق (موجب = مستحق للمورد علينا، سالب = المورد مدين لنا)", type: "number", value: p ? p.open : 0}]);
       if (!v) return; if (!v.name) return toast("اكتب الاسم"); v.open = r2(v.open); if (p) Object.assign(p, v); else arr.push({id: uid(), name: v.name, phone: v.phone, open: v.open, note: v.note}); save(); render();
     }
     else if (a === "dparty") {
@@ -512,7 +516,7 @@ const FIREBASE_CONFIG = {
 
   function saveDoc(m, pr){
     const isS = m === "sales", d = D[m], total = tot(d), paid = paidOf(d, total), pid = d.pid;
-    const lines = d.lines.filter(l => l.iid || +l.qty || +l.price).map(l => Object.assign({iid: l.iid, qty: +l.qty, price: +l.price}, l.exp ? {pd: l.pd || "", exp: l.exp} : {}));
+    const lines = d.lines.filter(l => l.iid || +l.qty || +l.price).map(l => Object.assign({iid: l.iid, qty: +l.qty, price: +l.price}, l.exp ? {pd: l.pd || "", exp: l.exp} : {}, l.so ? {so: l.so} : {}));
     if (!lines.length || lines.some(l => !l.iid || !(l.qty > 0) || !(l.price >= 0))) return toast("أكمل الأصناف والكميات والأسعار");
     if (db.whs.length && !d.wid) return toast("اختر المخزن"); if (!isS && !pid) return toast("اختر المورد"); if (isS && !pid && paid < total) return toast("البيع الآجل يحتاج عميلاً مسجلاً");
     if (isS) { const need = {}; lines.forEach(l => need[l.iid] = (need[l.iid] || 0) + l.qty); const low = Object.keys(need).filter(i => need[i] > stock(i, d.wid || "")); if (low.length && !window.confirm("الكمية أكبر من رصيد المخزن لـ: " + low.map(i => byId(db.items, i).name).join("، ") + ". متابعة؟")) return; }
@@ -897,6 +901,27 @@ const FIREBASE_CONFIG = {
         ${ex.concat(soon).slice(0, 8).map(x => `<div style="margin-top:6px">${x.days < 0 ? "🔴" : "🟠"} <b>${esc(x.name)}</b> — ${num(x.q)} ${esc(x.unit)} — ${x.days < 0 ? "منتهية منذ " + (-x.days) + " يوم" : "تنتهي بعد " + x.days + " يوم"} (${esc(wnm(x.wid))})</div>`).join("")}
         <div class="acts" style="margin-top:8px"><button class="btn" data-act="x-gexp">عرض كل الصلاحيات</button></div></div>`; } return c + _h3(...a); };
   $("main").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (!b) return; if (b.dataset.act === "x-ef") { EF = b.dataset.id; render(); } else if (b.dataset.act === "x-gexp") go("exp"); });
+  /* ===== تبويبا كشف الحساب + أوامر التوريد ===== */
+  const _st2 = P.stmt; P.stmt = () => `<div class="acts"><button class="btn ${S.view !== "items" ? "main" : ""}" data-act="x-sv2" data-id="fin">كشف حساب مالي (إجمالي)</button><button class="btn ${S.view === "items" ? "main" : ""}" data-act="x-sv2" data-id="items">كشف تفصيلي بالبضاعة</button></div>` + _st2();
+  const soRem = o => r2(o.qty - (db.purchases || []).reduce((a, d) => a + d.lines.reduce((s, l) => s + (l.so === o.id ? l.qty : 0), 0), 0));
+  const soName = o => (byId(db.items, o.iid) || {}).name || "—";
+  P.so = () => `<div class="card"><h2><span>📦 أوامر التوريد</span><button class="btn main" data-act="x-nso">+ أمر توريد</button></h2>
+    ${tbl(["رقم", "التاريخ", "المورد", "الصنف", "السعر المتفق", "المتفق عليه", "الموردة فعلياً", "المتبقية", "الحالة", ""], (db.supplyorders || []).slice().reverse().map(o => { const rem = soRem(o); return [o.no, o.date, esc(pname("s", o.pid)), esc(soName(o)), money(o.price), num(o.qty), num(r2(o.qty - rem)), num(Math.max(rem, 0)), rem > 0 ? "🟠 مفتوح" : "✅ مكتمل", (CU.role === "admin" ? B("x-dso", o.id, "حذف", "d") : "")]; }))}
+    <p class="muted">عند تسجيل فاتورة مشتريات واختيار المورد، تظهر خانة «أمر توريد» لتعبئة الصنف والسعر المتفق عليه وخصم الكمية من المتبقي تلقائياً.</p></div>`;
+  TABS.splice(TABS.findIndex(t => t[0] === "pur") + 1, 0, ["so", "📦 أوامر التوريد"]); TSEC.so = ["pur"]; WS["x-nso"] = "pur"; WS["x-dso"] = "pur";
+  const _pp2 = P.pur; P.pur = () => { const r = _pp2(), d = D.pur; if (!d || !d.pid) return r; const op = (db.supplyorders || []).filter(o => o.pid === d.pid && soRem(o) > 0); if (!op.length) return r;
+    return r.replace("<div><label>التاريخ</label>", `<div><label>أمر توريد مفتوح (اختياري)</label><select data-so="1"><option value="">— بدون —</option>${op.map(o => `<option value="${o.id}" ${d.so === o.id ? "selected" : ""}>#${o.no} — ${esc(soName(o))} — متبقي ${num(soRem(o))}</option>`).join("")}</select></div><div><label>التاريخ</label>`); };
+  $("main").addEventListener("change", e => { const t = e.target;
+    if (t.dataset.f === "pid" && tab === "pur") setTimeout(render, 0);
+    if (t.dataset.so === undefined) return; const d = D.pur, o = byId(db.supplyorders || [], t.value); d.so = t.value;
+    if (o) { let l = d.lines.find(x => !x.iid && !x.so); if (!l) d.lines.push(l = {iid: "", qty: "", price: ""}); l.iid = o.iid; l.price = o.price; l.qty = soRem(o); l.so = o.id; }
+    else { d.lines = d.lines.filter(l => !l.so); if (!d.lines.length) d.lines.push({iid: "", qty: "", price: ""}); } render(); });
+  $("main").addEventListener("click", async e => { const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act;
+    if (a === "x-sv2") { S.view = b.dataset.id; render(); }
+    else if (a === "x-nso") { const v = await ask("أمر توريد جديد", [{k: "pid", label: "المورد", options: db.suppliers.map(s => [s.id, s.name])}, {k: "iid", label: "الصنف", options: db.items.map(i => [i.id, i.name + " (" + i.unit + ")"])}, {k: "qty", label: "الكمية المتفق عليها", type: "number"}, {k: "price", label: "سعر الوحدة المتفق عليه", type: "number"}, {k: "date", label: "التاريخ", type: "date", value: today()}, {k: "note", label: "ملاحظات"}]); if (!v) return;
+      if (!v.pid || !v.iid || !(+v.qty > 0)) return toast("راجع المورد والصنف والكمية"); const no = (db.supplyorders || []).reduce((m, o) => Math.max(m, o.no), 0) + 1;
+      (db.supplyorders = db.supplyorders || []).push({id: uid(), no, date: v.date || today(), pid: v.pid, iid: v.iid, qty: +v.qty, price: +v.price || 0, note: v.note || ""}); lg("أمر توريد " + no); save(); render(); toast("تم الحفظ ✓"); }
+    else if (a === "x-dso") { const o = byId(db.supplyorders, b.dataset.id); if (o && window.confirm("حذف أمر التوريد؟")) { db.supplyorders = db.supplyorders.filter(x => x.id !== o.id); save(); render(); } } });
   render();
 })();
 </script>
