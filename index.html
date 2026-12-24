@@ -73,10 +73,11 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 <div id="print"></div>
 <dialog id="dlg"></dialog>
 <input type="file" id="logoF" accept="image/*" hidden>
-<input type="file" id="csvF" accept=".csv,.txt,text/csv,text/plain" hidden>
+<input type="file" id="csvF" accept=".csv,.txt,.xlsx,.xls,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <div class="toast" id="toast" hidden></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -534,10 +535,10 @@ const FIREBASE_CONFIG = {
   };
   let IM = {t: "items"}, CU = null;
   const IMC = {items: "الاسم | الوحدة | النوع (خامة أو منتج) | المخزن | الكمية | سعر الوحدة | حد الطلب | تاريخ الإنتاج | تاريخ الانتهاء", supp: "الاسم | الهاتف | رصيد سابق | ملاحظات", cust: "الاسم | الهاتف | رصيد سابق | ملاحظات"};
-  P.imp = () => `<div class="card"><h2>استيراد من Excel</h2><p class="muted">انسخ الخلايا من Excel (بدون العناوين أو معها) والصقها هنا، أو اختر ملف CSV. الأسماء الموجودة تُتجاهل. لا تستورد الرصيد الافتتاحي مرتين.</p>
+  P.imp = () => `<div class="card"><h2>استيراد من Excel</h2><p class="muted">انسخ الخلايا من Excel (بدون العناوين أو معها) والصقها هنا، أو اختر ملف Excel (xlsx / xls) أو CSV. الأسماء الموجودة تُتجاهل. لا تستورد الرصيد الافتتاحي مرتين.</p>
     <div class="row"><div><label>ماذا تستورد؟</label><select data-im="t">${[["items", "أصناف (وأرصدتها الافتتاحية)"], ["supp", "موردون"], ["cust", "عملاء"]].map(o => `<option value="${o[0]}"${IM.t === o[0] ? " selected" : ""}>${o[1]}</option>`).join("")}</select></div></div>
     <p>الأعمدة بالترتيب: <b>${IMC[IM.t]}</b></p><textarea id="imtx" rows="8" style="width:100%" placeholder="الصق هنا"></textarea>
-    <label><input type="checkbox" id="imh" checked> السطر الأول عناوين (يُتجاهل)</label><div class="acts"><button class="btn" data-act="imfile">📂 ملف CSV</button><button class="btn main" data-act="imgo">استيراد</button></div></div>`;
+    <label><input type="checkbox" id="imh" checked> السطر الأول عناوين (يُتجاهل)</label><div class="acts"><button class="btn" data-act="imfile">📂 ملف Excel / CSV</button><button class="btn main" data-act="imgo">استيراد</button></div></div>`;
   function imGo(){
     const tx = $("imtx").value.trim(); if (!tx) return toast("الصق البيانات أولاً");
     const nn = x => +String(x || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/,/g, "") || 0;
@@ -562,7 +563,11 @@ const FIREBASE_CONFIG = {
     <p class="muted" style="margin-top:8px">ما دمت لم تُضف مستخدماً يفتح البرنامج مباشرة. أول مستخدم يجب أن يكون «مدير». هذا قفل لشاشة البرنامج على هذا الجهاز وليس تشفيراً للبيانات، وكل متصفح له بياناته المستقلة. خذ نسخة احتياطية دائماً، فنسيان كلمة مرور المدير الوحيد يعني فقدان الدخول.</p></div>`;
   $("outBtn").addEventListener("click", () => { auth.signOut(); });
   $("main").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "lp") { const b = $("main").querySelector('[data-act="login"]'); if (b) b.click(); } });
-  $("csvF").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { $("imtx").value = r.result; }; r.readAsText(f, "utf-8"); e.target.value = ""; });
+  $("csvF").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; e.target.value = ""; const r = new FileReader();
+    if (/\.(xlsx|xls)$/i.test(f.name)) { if (typeof XLSX === "undefined") return toast("مكتبة Excel لم تُحمَّل — تأكد من الإنترنت وحدّث الصفحة");
+      r.onload = () => { try { const wb = XLSX.read(new Uint8Array(r.result), {type: "array", cellDates: true}); $("imtx").value = XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]], {FS: "\t", rawNumbers: true, dateNF: "yyyy-mm-dd", blankrows: false}).trim(); toast("✅ تمت قراءة ملف Excel — راجع البيانات ثم اضغط استيراد"); } catch(err){ toast("❌ تعذّرت قراءة الملف — تأكد أنه Excel سليم"); } };
+      r.readAsArrayBuffer(f); }
+    else { r.onload = () => { $("imtx").value = r.result; }; r.readAsText(f, "utf-8"); } });
   const stmt0 = P.stmt; P.stmt = () => { const pp = byId(S.kind === "c" ? db.customers : db.suppliers, S.id); return (pp && pp.note ? `<div class="card warn"><b>📝 ملاحظة:</b> ${esc(pp.note)}</div>` : "") + stmt0(); };
   $("logoF").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 300 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); db.set.logo = c.toDataURL("image/png"); save(); render(); toast("تم حفظ الشعار ✓"); }; im.src = r.result; }; r.readAsDataURL(f); e.target.value = ""; });
   function demo(){
